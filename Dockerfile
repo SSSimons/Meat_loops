@@ -1,4 +1,4 @@
-ARG PYTHON_IMAGE=python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+ARG PYTHON_IMAGE=python:3-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732
 FROM ${PYTHON_IMAGE} AS builder
 ARG PIP_NO_INDEX=0
 # Optional local wheels are subject to the same mandatory hashes as PyPI.
@@ -8,7 +8,8 @@ RUN --mount=type=bind,source=prototype,target=/src \
 
 FROM ${PYTHON_IMAGE}
 RUN python -m pip uninstall -y pip && mkdir /data && chown 10001:10001 /data
-COPY --from=builder /packages/ /usr/local/lib/python3.13/site-packages/
+COPY --from=builder /packages/ /opt/packages/
+ENV PYTHONPATH=/opt/packages
 WORKDIR /app
 COPY prototype/*.py prototype/soundgoodizer-profiles.json ./
 COPY prototype/web/ web/

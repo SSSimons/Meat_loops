@@ -26,17 +26,21 @@ jobs:
           python3 -m venv .venv
           .venv/bin/python -m pip install --only-binary=:all: --require-hashes -r prototype/requirements-web.txt
           .venv/bin/python -m pip check
-          .venv/bin/python -m pip install --only-binary=:all: pytest==9.2.0 httpx==0.29.0 pip-audit==2.10.1
+          .venv/bin/python -m pip install --only-binary=:all: pytest==9.2.0 httpx2==2.18.1 pip-audit==2.10.1
+          .venv/bin/python -m pip check
           .venv/bin/python -m pytest -q prototype/tests/test_web_public.py
           .venv/bin/python -m pip_audit --disable-pip --require-hashes -r prototype/requirements-web.txt
       - name: Build and verify the editor
         run: |
+          trap 'docker compose down' EXIT
           docker compose up -d --build --wait --wait-timeout 60
           curl --retry 4 -fsS http://127.0.0.1:8765/api/demo | python3 -c 'import json,sys; assert json.load(sys.stdin)["channels"]'
-          docker save "$(docker compose images -q studio)" -o "$RUNNER_TEMP/studio.tar"
-          docker compose down
+          # Save by name. Some Docker engines reject bare 64-character image IDs.
+          image="$(docker compose config --images studio)"
+          docker image save --output "$RUNNER_TEMP/studio.tar" "$image"
+          tar -tf "$RUNNER_TEMP/studio.tar" > /dev/null
       - name: Scan image for secrets and known vulnerabilities
         run: |
           docker run --rm -v "$RUNNER_TEMP/studio.tar:/studio.tar:ro" \
-            aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             image --input /studio.tar --scanners vuln,secret --exit-code 1 --no-progress
