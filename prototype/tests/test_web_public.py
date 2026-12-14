@@ -1,15 +1,17 @@
 """Public entry gives each visitor a signed private workspace."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import secrets
+import struct
 import sys
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from starlette.testclient import TestClient
 import server
-from web_server import Settings,create_app,app_factory,dispatch
+from web_server import ApiAdapter,Settings,create_app,app_factory,dispatch
 
 
 def test_web_dispatch_never_accepts_local_imports(tmp_path):
@@ -17,6 +19,47 @@ def test_web_dispatch_never_accepts_local_imports(tmp_path):
     for path in ('/api/import-path','/api/library/import-path'):
         response=dispatch(app.state.workspaces,'1'*32,path,'POST',{},b'{}')
         assert response.status_code==403
+
+
+def local_request(route, path, grants=None):
+    adapter=ApiAdapter(route,'POST',{},json.dumps({'path':str(path)}).encode())
+    if grants is not None:adapter.server.local_imports=grants
+    adapter.do_POST()
+    return adapter.result
+
+
+def test_local_imports_use_only_exact_startup_grants(tmp_path):
+    song=tmp_path/'demo.flp'
+    song.write_bytes(b'FLhd'+struct.pack('<IHHH',6,0,1,96)+b'FLdt'+struct.pack('<I',6)+b'\xc7\x0426.0')
+    pack=tmp_path/'pack'
+    pack.mkdir()
+    sample=pack/'kick.wav'
+    sample.write_bytes(server.demo_wave('kick'))
+    grants=server.local_imports([song,pack])
+    for route,target in [(server.PROJECT_PATH,song),(server.PACK_PATH,pack)]:
+        assert local_request(route,target).status_code==403
+        for key in (tmp_path,sample,'../demo.flp','~/demo.flp',str(pack)+'/../demo.flp'):
+            assert local_request(route,key,grants).status_code==403
+    assert local_request(server.PROJECT_PATH,pack,grants).status_code==403
+    assert local_request(server.PACK_PATH,song,grants).status_code==403
+    scope=server.workspace(tmp_path/'data')
+    token=server.active_workspace.set(scope)
+    try:
+        # A web workspace may never inherit grants from a local server.
+        assert local_request(server.PROJECT_PATH,song,grants).status_code==403
+        assert local_request(server.PACK_PATH,pack,grants).status_code==403
+        scope.public=False
+        result=local_request(server.PACK_PATH,pack,grants)
+        assert result.status_code==200
+        assert json.loads(result.body)['items'][0]['filename']=='kick.wav'
+        result=local_request(server.PROJECT_PATH,song,grants)
+        assert result.status_code==200,result.body
+        replacement=tmp_path/'new.flp'
+        replacement.write_bytes(song.read_bytes())
+        replacement.replace(song)
+        assert local_request(server.PROJECT_PATH,song,grants).status_code==403
+    finally:
+        server.active_workspace.reset(token)
 
 
 def test_request_validation_and_no_head_mutations(tmp_path):

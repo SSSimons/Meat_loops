@@ -16,23 +16,31 @@ async function checkServerVersion(){
     const [health,files]=await Promise.all([healthResponse.json(),filesResponse.json()]);
     if((health.standalone===true||health.name==='Meat Loops')&&typeof health.version==='string'&&typeof files.version==='string'&&health.version!==files.version)
         throw new Error(`Сервер Meat Loops ${health.version}, файлы интерфейса ${files.version}. Перезапустите Meat Loops и обновите страницу.`);
+    return health;
+}
+function hidePathInput(field,button){
+    const input=document.getElementById(field);
+    const separator=input?.previousElementSibling;
+    if(separator?.classList.contains('separator'))separator.hidden=true;
+    for(const control of [input,document.getElementById(button)]){
+        if(control){control.disabled=true;control.hidden=true;}
+    }
 }
 // Opening an entry link while already on / is a same-document navigation.
 window.addEventListener('hashchange',()=>consumeLink().catch(showError));
 try {
   if(!await consumeLink()&&!document.body.hasAttribute('data-vital-entry')){
     const response=await fetch('/api/session');
-    // The loopback server has no capability gate and keeps its existing workflow.
     if(response.status!==404){if(!response.ok){location.replace('/');throw new Error('Требуется уникальная ссылка.');}
       document.documentElement.dataset.mode='web';
       const badge=document.querySelector('.local-indicator');if(badge)badge.textContent='● Онлайн';
-      const open=document.getElementById('pathBtn');if(open)open.textContent='Открыть проект…';
-      for(const id of ['projectPath','openPath','packPath','openPackPath']){
-        const control=document.getElementById(id);if(control){control.disabled=true;control.hidden=true;}
-      }
-      for(const e of document.querySelectorAll('.separator'))if(e.textContent.includes('ПУТЬ'))e.hidden=true;
     }
-    await checkServerVersion();
+    const health=await checkServerVersion();
+    if(response.status!==404||health?.projectPath!==true){
+      const open=document.getElementById('pathBtn');if(open)open.textContent='Открыть проект…';
+      hidePathInput('projectPath','openPath');
+    }
+    if(response.status!==404||health?.packPath!==true)hidePathInput('packPath','openPackPath');
     await import('./app.js');
   }
 }catch(error){showError(error);}

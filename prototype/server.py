@@ -11,6 +11,7 @@ import io
 import json
 import math
 import mimetypes
+import os
 import random
 import struct
 import threading
@@ -32,6 +33,8 @@ from audio_formats import browser_audio
 ROOT=Path(__file__).resolve().parent
 APP_VERSION=json.loads((ROOT/'web/app-version.json').read_text(encoding='utf8'))['version']
 FST_IMPORT_PATHS=frozenset(('/api/effects/import-fst','/api/instruments/import-fst','/api/mixer/import-fst'))
+PROJECT_PATH='/api/import-path'
+PACK_PATH='/api/library/import-path'
 LIBRARY_ROOT=ROOT/'library'
 AUDIO_EXTS={'.wav','.ogg','.mp3','.flac','.aif','.aiff','.m4a','.wv'}
 assets={}
@@ -62,6 +65,23 @@ def json_object(body):
     for key in ('id','path'):
         if key in value and not isinstance(value[key],str):raise ValueError('Некорректное поле '+key)
     return value
+
+
+def local_imports(paths):
+    """Only the operator can grant access, once per exact file or pack."""
+    grants={PROJECT_PATH:{},PACK_PATH:{}}
+    for source in paths:
+        target=source.expanduser().resolve(strict=True)
+        if target.is_dir():
+            route=PACK_PATH
+        elif target.is_file() and target.suffix.lower() in ('.flp','.fsc'):
+            route=PROJECT_PATH
+        elif target.is_file() and target.suffix.lower() in AUDIO_EXTS|{'.zip'}:
+            route=PACK_PATH
+        else:
+            raise ValueError(f'Unsupported import: {source}')
+        grants[route][str(target)]=(target,target.stat())
+    return grants
 
 
 def asset_token(path):
@@ -351,6 +371,38 @@ def demo_project():
 
 class Handler(BaseHTTPRequestHandler):
     server_version='MeatLoops/'+APP_VERSION
+    def import_grants(self):
+        if getattr(state(),'public',False):return {}
+        return getattr(self.server,'local_imports',{})
+
+    def import_local(self,route):
+        grants=self.import_grants().get(route)
+        if not grants:
+            return self.reply({'error':'Выберите файл, ZIP или папку в браузере.'},403)
+        length=int(self.headers.get('Content-Length','0'))
+        if not 0<length<=16384:return self.reply({'error':'Недопустимый размер запроса.'},413)
+        body=self.rfile.read(length)
+        if len(body)!=length:return self.reply({'error':'Неполный запрос.'},400)
+        # A request only selects a startup grant. Never construct a filesystem
+        # path from request data, even for the loopback server.
+        grant=grants.get(json_object(body).get('path'))
+        if not grant:return self.reply({'error':'Путь не разрешён при запуске.'},403)
+        p,original=grant
+        try:
+            current=p.stat()
+            unchanged=os.path.samestat(current,original) and p.resolve(strict=True)==p
+        except (OSError,RuntimeError):
+            unchanged=False
+        if not unchanged:return self.reply({'error':'Источник изменился. Выберите файл заново.'},403)
+        if route==PROJECT_PATH:
+            if current.st_size>MAX_BYTES:raise ValueError('Файл больше 64 МБ.')
+            return self.reply(import_source(p.read_bytes(),p.name,p))
+        label=p.stem
+        if p.is_file() and p.suffix.lower()=='.zip':
+            if current.st_size>MAX_BYTES:raise ValueError('ZIP больше 64 МБ.')
+            p=extract_zip(p.read_bytes(),state().ROOT/'runtime'/'packs')
+        return self.reply(index_pack(p,label))
+
     def log_message(self, fmt,*args):
         print(fmt % args,flush=True)
 
@@ -396,7 +448,10 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():return self.reply({'error':'Invalid host'},403)
         parsed=urlparse(self.path);path=parsed.path;q=parse_qs(parsed.query)
         try:
-            if path=='/api/health':return self.reply(dict(ok=True,name='Meat Loops',version=APP_VERSION,standalone=True,libraryReady=state().catalog_ready))
+            if path=='/api/health':
+                grants=self.import_grants()
+                return self.reply(dict(ok=True,name='Meat Loops',version=APP_VERSION,standalone=True,
+                    libraryReady=state().catalog_ready,projectPath=bool(grants.get(PROJECT_PATH)),packPath=bool(grants.get(PACK_PATH))))
             if path.startswith('/api/fl-render/'):
                 return self.reply({'error':'Meat Loops standalone не использует движок или рендер FL Studio.'},410)
             if path=='/api/demo':return self.reply(demo_project())
@@ -437,8 +492,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({'error':'Запрос разрешён только из локального приложения.'},403)
         try:
             path=urlparse(self.path).path
-            if getattr(state(),'public',False) and path in ('/api/import-path','/api/library/import-path'):
-                return self.reply({'error':'Локальный путь недоступен в веб-режиме.'},403)
+            if path in (PROJECT_PATH,PACK_PATH):return self.import_local(path)
             length=int(self.headers.get('Content-Length','0'))
             limit=MAX_FST_BYTES if path in FST_IMPORT_PATHS else MAX_BYTES
             if not 0<length<=limit:return self.reply({'error':f'Пустой файл или превышен лимит {limit // (1024*1024)} МБ.'},413)
@@ -464,14 +518,6 @@ class Handler(BaseHTTPRequestHandler):
                 with state().library_lock:rows=[{k:v for k,v in c.items() if k!='path'} for c in state().catalog if c.get('pack')==token]
                 if not rows:raise ValueError('Пак не найден.')
                 return self.reply(dict(items=rows))
-            if path=='/api/library/import-path':
-                p=Path(json_object(body).get('path','')).expanduser()
-                if not p.is_absolute():raise ValueError('Укажите полный путь к папке, ZIP или аудиофайлу.')
-                label=p.stem
-                if p.is_file() and p.suffix.lower()=='.zip':
-                    if p.stat().st_size>MAX_BYTES:raise ValueError('ZIP больше 64 МБ.')
-                    p=extract_zip(p.read_bytes(),state().ROOT/'runtime'/'packs')
-                return self.reply(index_pack(p,label))
             if path=='/api/library/upload':
                 original_name=unquote(self.headers.get('X-Filename','sound.wav'))
                 relative=PureWindowsPath(original_name)
@@ -505,11 +551,6 @@ class Handler(BaseHTTPRequestHandler):
                 if item['kind']=='sample':return self.reply(asset_for(p))
                 if p.stat().st_size>MAX_BYTES:raise ValueError('Файл больше 64 МБ.')
                 return self.reply(import_source(p.read_bytes(),p.name,p))
-            if path=='/api/import-path':
-                request=json_object(body);p=Path(request.get('path','')).expanduser()
-                if not p.is_absolute() or p.suffix.lower() not in ('.flp','.fsc'):raise ValueError('Укажите полный путь к FLP или FSC.')
-                if p.stat().st_size>MAX_BYTES:raise ValueError('Файл больше 64 МБ.')
-                return self.reply(import_source(p.read_bytes(),p.name,p))
             return self.reply({'error':'Not found'},404)
         except (OSError,ValueError,struct.error,zipfile.BadZipFile,RuntimeError,subprocess.TimeoutExpired) as ex:return self.reply({'error':str(ex)},400)
 
@@ -527,8 +568,13 @@ class LocalHTTPServer(ThreadingHTTPServer):
 def main():
     parser=argparse.ArgumentParser(description='Meat Loops local DAW prototype')
     parser.add_argument('--port',type=int,default=8765)
+    parser.add_argument('--allow-import',action='append',type=Path,default=[],metavar='PATH',
+                        help='Allow one exact local project, audio file, ZIP or pack directory (repeatable).')
     args=parser.parse_args()
+    try:grants=local_imports(args.allow_import)
+    except (OSError,ValueError,RuntimeError) as ex:parser.error(str(ex))
     http=LocalHTTPServer(('127.0.0.1',args.port),Handler)
+    http.local_imports=grants
     threading.Thread(target=index_library,daemon=True).start()
     print(f'Meat Loops running at http://127.0.0.1:{http.server_port}',flush=True)
     try:http.serve_forever()
