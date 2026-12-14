@@ -1,0 +1,11 @@
+import {LovePhilterKernel} from './love-philter-dsp.js';
+class LovePhilter extends AudioWorkletProcessor{
+  static get parameterDescriptors(){return [{name:'beat',defaultValue:0,automationRate:'a-rate'},{name:'bpm',defaultValue:120,minValue:10,maxValue:999,automationRate:'k-rate'},{name:'modX',defaultValue:.5,minValue:0,maxValue:1,automationRate:'a-rate'},{name:'modY',defaultValue:.5,minValue:0,maxValue:1,automationRate:'a-rate'},...Array.from({length:8},(_,i)=>['Cutoff','Resonance','CutoffAmount'].map(field=>({name:`bank${i}${field}`,defaultValue:field==='CutoffAmount'?1:.5,minValue:0,maxValue:field==='CutoffAmount'?2:1,automationRate:'k-rate'}))).flat()];}
+  constructor(options){super();this.kernel=new LovePhilterKernel(options.processorOptions.effect,sampleRate);this.failed=false;this.controls=this.kernel.banks.map(b=>({bank:b,cutoff:`bank${b.index}Cutoff`,resonance:`bank${b.index}Resonance`,amount:`bank${b.index}CutoffAmount`}));
+    this.port.onmessage=({data})=>{if(data?.type==='seek')this.kernel?.reset();if(data?.type==='dispose')this.kernel=null;};}
+  process(inputs,outputs,parameters={}){if(!this.kernel)return false;const out=outputs[0];if(!out?.length)return true;if(this.failed){for(const b of out)b.fill(0);return true;}
+    try{for(const c of this.controls){const b=c.bank,cutoff=parameters[c.cutoff],resonance=parameters[c.resonance],amount=parameters[c.amount];if(cutoff&&cutoff[0]!==b.cutoff)this.kernel.setControl(b.index,'cutoff',cutoff[0]);if(amount&&amount[0]!==b.cutoffAmount)this.kernel.setControl(b.index,'cutoffAmount',amount[0]);if(resonance&&resonance[0]!==b.resonance)this.kernel.setControl(b.index,'resonance',resonance[0]);}
+      const input=inputs[0]??[],l=input[0],r=input[1]??l;for(let i=0;i<out[0].length;i++){const x=parameters.modX,y=parameters.modY,beat=parameters.beat;this.kernel.setModulation(x?.[x.length===1?0:i]??this.kernel.modX,y?.[y.length===1?0:i]??this.kernel.modY);const outValue=this.kernel.process(l?.[i]??0,r?.[i]??0,beat?.[beat.length===1?0:i]??this.kernel.beat);out[0][i]=outValue[0];if(out[1])out[1][i]=outValue[1];}}
+    catch(error){this.failed=true;for(const b of out)b.fill(0);this.port.postMessage({type:'dsp-error',message:String(error.message)});}return true;}
+}
+registerProcessor('vital-love-philter',LovePhilter);

@@ -1,0 +1,21 @@
+services:
+  studio:
+    build: .
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - studio-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=128m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 96
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/app-version.json',timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 8s
+      retries: 3
+volumes:
+  studio-data:

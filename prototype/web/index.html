@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Meat Loops</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/mobile.css"></head>
+<body>
+  <header class="topbar compact-topbar">
+    <div class="brand"><span class="brand-icon"><i></i><i></i><i></i><i></i></span><strong aria-label="Meat Loops">Meat Loops</strong><span class="brand-studio">ML</span><span class="version" aria-label="Версия Meat Loops">—</span></div>
+    <nav aria-label="Файл"><button id="importBtn" aria-label="Открыть FLP / FSC" title="Открыть FLP / FSC или проект Meat Loops">Открыть</button><button id="saveBtn" aria-label="Сохранить проект" title="Сохранить переносимый проект Meat Loops">Сохранить</button><button id="wavBtn" aria-label="Экспорт WAV" title="Экспорт WAV">WAV</button><button id="demoBtn" class="quiet">Демо</button></nav>
+    <section class="engine-bar compact-engine" aria-label="Автономный звуковой движок">
+      <button id="instrumentBtn" aria-label="Инструмент…" title="Настройки выбранного инструмента">Инструмент</button><button id="voiceBtn" title="Настроить микрофон и записать WAV" aria-label="Запись с микрофона">● REC</button><button id="mixerFxBtn" aria-label="Микшер FX…" title="Эффекты микшера">FX</button>
+      <label title="Повторять текущий паттерн или аранжировку"><input id="loopPlayback" type="checkbox" aria-label="Повторять PAT / SONG">Loop</label><label title="Компрессор на Master. Выключен для воспроизведения сэмплов без дополнительного сжатия."><input id="masterLimiter" type="checkbox" aria-label="Компрессор Master">Comp</label>
+      <span id="instrumentBadge" class="toolbar-description">ML Analog</span><span id="engineStatus" class="toolbar-description">Автономный синтез и сэмплы</span>
+    </section>
+    <div class="topbar-tools"><span class="local-indicator"><i></i> Локально</span><button id="windowsBtn" aria-expanded="false" aria-controls="windowsMenu">Окна ▾</button><button id="helpBtn">Управление ?</button></div>
+  </header>
+  <section class="transport compact-transport" aria-label="Транспорт">
+    <div class="project-title"><span class="eyebrow">PROJECT</span><strong id="projectName">Загрузка…</strong><span id="formatBadge">DEMO</span></div>
+    <div class="mode-switch"><button id="patternMode" class="active" title="Воспроизведение паттерна">PAT</button><button id="songMode" title="Воспроизведение Playlist">SONG</button></div>
+    <button id="playBtn" class="play icon" aria-label="Воспроизвести" title="Пробел — воспроизвести / пауза">▶</button><button id="stopBtn" class="icon" aria-label="Стоп" title="Остановить и вернуться к отметке старта">■</button>
+    <label class="tempo"><input id="bpm" type="number" min="10" max="999" value="112" step="1" aria-label="Темп BPM"><span>BPM</span></label>
+    <button type="button" id="transportClock" class="clock" aria-label="Переключить формат позиции" title="Нажмите: такты или время"><strong id="position">001 : 01 : 00</strong><span id="audioStatus">AUDIO READY</span></button>
+    <div class="pattern-picker"><span class="eyebrow">PATTERN</span><select id="patternSelect" aria-label="Текущий паттерн"></select><button id="newPattern" class="mini" title="Добавить паттерн" aria-label="Добавить паттерн">＋</button></div>
+    <div class="undo"><button id="undoBtn" title="Ctrl+Z" aria-label="Отменить">↶</button><button id="redoBtn" title="Ctrl+Y" aria-label="Повторить">↷</button></div>
+    <button id="reportBtn" class="report-btn">Импорт <span id="warningCount">0</span></button>
+  </section>
+  <main>
+    <aside class="browser panel">
+      <div class="panel-title"><strong>Browser</strong><span class="micro">БИБЛИОТЕКА</span></div>
+      <div class="browser-tabs"><button data-kind="sample" class="active">Звуки</button><button data-kind="score">FSC</button><button data-kind="project">FLP</button></div>
+      <label class="search"><span>⌕</span><input id="librarySearch" placeholder="Найти в библиотеке…" aria-label="Поиск в библиотеке"></label>
+      <div class="pack-controls"><select id="packSelect" aria-label="Набор звуков"><option value="">Все звуки</option></select><button id="addPack" title="Добавить все звуки выбранного пака в Channel rack">＋ пак</button></div>
+      <div class="pack-controls"><button id="importPack">Импорт пака…</button><button id="refreshLibrary" aria-label="Обновить библиотеку">↻</button></div>
+      <div class="library-header"><span id="libraryCount">Индексирование…</span><button id="addSampleBtn" class="mini" title="Открыть свой сэмпл" aria-label="Добавить сэмпл">＋</button></div>
+      <div id="libraryList" class="library-list" tabindex="0" aria-label="Список библиотеки"></div>
+      <div id="libraryLoadStatus" class="library-load-status" role="status" aria-live="polite"></div><button id="libraryRetry" hidden>Повторить загрузку</button>
+      <div class="browser-help"><strong>Свой звук</strong><p>＋ — новый канал. Перенос в Playlist — аудиоклип. ZIP и папки — наборы звуков.</p><button id="pathBtn">Открыть проект по пути…</button></div>
+    </aside>
+    <div class="workspace">
+      <aside class="pattern-bank" aria-label="Паттерны Playlist">
+        <div class="panel-title"><strong>Паттерны</strong><button class="mini" id="bankNew" title="Создать паттерн" aria-label="Создать паттерн">＋</button></div>
+        <div id="patternBank"></div>
+        <small>Перетащите паттерн на дорожку или дважды нажмите на сетку.</small>
+      </aside>
+      <section class="rack panel">
+        <div class="panel-title"><strong>Channel rack</strong><div class="rack-paging"><button id="prevBar" class="mini" aria-label="Предыдущий такт">‹</button><span id="rackBar">BAR 1</span><button id="nextBar" class="mini" aria-label="Следующий такт">›</button></div><button id="addSynth" class="mini" aria-label="Добавить синтезатор" title="Добавить инструмент Meat Loops">＋</button></div>
+        <div id="rackRows" class="rack-rows"></div>
+        <div class="panel-bottom"><span id="channelSummary">4 канала</span><span>16 STEPS / BAR</span></div>
+      </section>
+      <section class="playlist panel">
+        <div class="panel-title"><strong>Playlist</strong><span class="micro">ARRANGEMENT</span><span class="hint" title="Перетащите звук из Browser или Проводника на дорожку. Alt — без привязки к сетке.">Двойной щелчок по сетке</span><button class="insert-pattern" id="insertPattern" title="Вставить текущий паттерн на новую дорожку у курсора">＋ Паттерн</button></div>
+        <div id="playlistSamplePlacement" class="sample-placement" hidden><span id="playlistSampleName" role="status"></span><button id="cancelPlaylistSample" type="button">Отмена</button></div>
+        <div class="playlist-scroll"><div id="playlistHolder"><canvas id="playlistCanvas" aria-label="Playlist: расположение клипов"></canvas><div id="songPlayhead" class="playhead"></div><div id="songStart" class="playhead start-marker" aria-hidden="true"></div><div id="playlistDropMarker" aria-hidden="true" hidden></div></div></div>
+      </section>
+      <section class="piano panel">
+        <div class="panel-title piano-title"><strong>Piano roll</strong><span id="pianoChannel" class="channel-tag">Soft keys</span><label class="inline">Сетка <select id="snap" aria-label="Сетка Piano roll и Playlist" title="Шаг нот и клипов; Alt — перемещение без привязки"><option value="0.25">1/16</option><option value="0.5">1/8</option><option value="1">1/4</option></select></label><label class="inline">Длина <select id="noteLength" aria-label="Длина новой ноты"><option value="0.25">1/16</option><option value="0.5">1/8</option><option value="1" selected>1/4</option><option value="2">1/2</option><option value="4">1 bar</option></select></label><label class="inline velocity-control">Velocity <input id="velocity" aria-label="Velocity выбранной ноты" type="range" min="0" max="128" value="100"><output id="velocityValue">100</output></label><button id="zoomOut" class="mini" title="Уменьшить масштаб">−</button><button id="zoomIn" class="mini" title="Увеличить масштаб">＋</button></div>
+        <div id="pianoScroll" class="piano-scroll"><div class="piano-inner"><canvas id="keysCanvas" width="58" aria-label="Клавиатура"></canvas><div id="gridHolder"><canvas id="pianoCanvas" aria-label="Редактор нот: щелчок — добавить, перетащить — переместить, правая кнопка — удалить"></canvas><div id="pianoPlayhead" class="playhead"></div><div id="pianoStart" class="playhead start-marker" aria-hidden="true"></div></div></div></div>
+        <div class="velocity-lane"><span><small>CONTROL</small><strong>Velocity</strong><output id="velocityLaneValue">0–128</output></span><canvas id="velocityCanvas" height="96" tabindex="0" role="slider" aria-label="Velocity выбранной ноты: перетащите её ручку" aria-valuemin="0" aria-valuemax="128" aria-valuenow="100"></canvas></div>
+        <div class="panel-bottom"><span id="noteSummary">Ноты</span><span>Щелчок — нота · край — длина · ПКМ — удалить</span></div>
+      </section>
+      <section class="mixer panel"><div class="panel-title"><strong>Mixer</strong><span class="micro">LEVELS & PAN</span><span class="hint">Mute / Solo · громкость · панорама</span></div><div class="mixer-body"><div class="master-strip"><span>MONITOR</span><div class="master-controls"><div class="meter"><i id="masterMeter"></i></div><input id="masterVolume" type="range" min="0" max="1" step="0.01" value="0.75" aria-label="Громкость мониторинга"></div><output id="masterDb">−2.5 dB</output></div><div id="mixerStrips" class="mixer-strips"></div><div class="sound-info"><span class="eyebrow">OUTPUT</span><strong id="outputEngine">Web Audio</strong><span id="sampleRate">Системное устройство</span><span id="engineStats">Ожидание воспроизведения</span></div></div></section>
+    </div>
+  </main>
+  <footer><span id="status">Готово</span><span id="projectStats">Meat Loops / LOCAL STUDIO</span></footer>
+  <div id="windowsMenu" class="windows-menu hidden" aria-label="Панели и окна"></div>
+  <aside id="reportDrawer" class="drawer hidden" aria-label="Отчёт импорта"><div class="panel-title"><strong>Совместимость проекта</strong><button id="closeReport" class="mini" aria-label="Закрыть отчёт">×</button></div><div id="reportContent"></div></aside>
+  <dialog id="importDialog"><form method="dialog"><div class="dialog-header"><h2>Открыть проект</h2><button class="mini" aria-label="Закрыть">×</button></div><p>FLP / FSC импортируются в музыкальную модель прототипа. Собственные проекты сохраняются как .vital.json.</p><label class="file-drop">Выбрать файл<input id="projectFile" type="file" accept=".flp,.fsc,.json"></label><div class="separator">ИЛИ ПОЛНЫЙ ПУТЬ НА ЭТОМ КОМПЬЮТЕРЕ</div><input id="projectPath" placeholder="C:\Music\Project.flp" aria-label="Полный путь к проекту"><button id="openPath" type="button" class="primary">Открыть по пути</button></form></dialog>
+  <dialog id="helpDialog"><form method="dialog"><div class="dialog-header"><h2>Управление Meat Loops</h2><button class="mini" aria-label="Закрыть">×</button></div><p><strong>Ноты:</strong> Ctrl+D — копия выделенной ноты или клипа. На телефоне: ⋯ → Копия. Новая нота помнит длину, Velocity и другие параметры последней изменённой ноты канала; список «Длина» задаёт новую длину явно.</p><p><strong>Старт:</strong> выберите отметку на линейке Playlist или Piano roll. Play всегда запускает от неё, Stop возвращает к ней. При паузе счётчик показывает место остановки; пунктирная линия сохраняет отметку старта. Отметки PAT и SONG независимы.</p><p><strong>Окна:</strong> перетащите заголовок, потяните правый нижний угол для изменения размера. − сворачивает, □ разворачивает, × закрывает. Двойной щелчок по заголовку — развернуть/восстановить. Esc закрывает активное окно. Положение и размер сохраняются в этом браузере.</p><p>Открывайте несколько инструментов шестерёнками разных каналов. Справка, FX и импорт не блокируют остальные окна. Кнопка ↗ у рабочей панели открепляет её, ↙ возвращает обратно. Меню «Окна» позволяет упорядочить окна и восстановить расположение.</p><p>Browser автоматически загружает следующие звуки при прокрутке к концу списка — также в отдельном окне. Заголовком можно управлять с клавиатуры: стрелки перемещают, Alt+стрелки меняют размер, Shift уменьшает шаг.</p><p>F5 — Playlist, F6 — Channel rack, F7 — Piano roll, F9 — Mixer. Повторное нажатие или Esc возвращает обзор. В развёрнутом Playlist перетащите паттерн из списка на дорожку. Двойной щелчок по клипу паттерна открывает его ноты.</p><p>Пробел — воспроизведение или пауза. Ctrl+O — открыть проект, Ctrl+S — сохранить, Ctrl+Z / Ctrl+Y — отменить или повторить.</p><p>Channel rack: шаги редактируют ноты текущего паттерна. Выбор канала открывает его Piano Roll. Кнопка ♪ назначает сэмпл выбранному каналу.</p><p>Piano Roll: щелчок добавляет ноту, перетаскивание перемещает, правый край меняет длину. ПКМ или Delete удаляет. Ползунок Velocity меняет выбранную ноту.</p><p>Playlist: двойной щелчок добавляет текущий паттерн. Ноты и клипы перемещаются по выбранной сетке; Alt временно отключает привязку. ПКМ удаляет. PAT играет выбранный паттерн, SONG — клипы аранжировки.</p><p>Meat Loops рассчитывает звук сам. Выберите канал и нажмите «Инструмент…»: Analog, FM, Harmonics или Crosswave; параметры и ноты изменяются во время воспроизведения. Loop повторяет текущий PAT/SONG.</p><p>При импорте FLP известным FL-инструментам назначаются явно обозначенные приближённые инструменты Meat Loops. Нативные DLL FL, оригинальные пресеты и эффекты не исполняются. Файлы FL Studio для запуска не требуются.</p><p>WAV экспортируется из текущего режима; проект с аудиофайлами сохраняется в переносимый .vital.json. Исходные FLP/FSC не перезаписываются.</p></form></dialog>
+  <dialog id="packDialog"><form method="dialog"><div class="dialog-header"><h2>Добавить набор звуков</h2><button class="mini" aria-label="Закрыть">×</button></div>
+    <p>Папка, ZIP или отдельные WAV, OGG, FLAC, MP3, AIFF, M4A, WV. Импорт добавляет звуки в библиотеку. Кнопка «＋ пак» создаёт каналы в проекте; ноты задаются в Rack / Piano Roll.</p>
+    <div class="pack-actions"><button id="pickPackFiles" type="button">Файлы / ZIP</button><button id="pickPackFolder" type="button">Выбрать папку</button></div>
+    <div class="separator">ИЛИ ПУТЬ НА ЭТОМ КОМПЬЮТЕРЕ</div><input id="packPath" placeholder="C:\Music\Samples" aria-label="Путь к набору звуков"><button id="openPackPath" type="button" class="primary">Добавить в библиотеку</button>
+    <p>FL Cloud: предпрослушивание может быть потоковым. Скачайте доступный полный звук через ＋ / перенос в FL Studio, затем нажмите ↻ в Meat Loops. Добавьте папку с полными аудиофайлами через импорт пака; онлайн-каталог пока не подключён.</p>
+    <p><a href="https://www.image-line.com/fl-cloud/sounds" target="_blank" rel="noreferrer">FL Cloud Sounds ↗</a></p>
+  </form></dialog>
+  <input id="packFiles" type="file" accept="audio/*,.wv,.zip" multiple hidden><input id="packFolder" type="file" webkitdirectory multiple hidden>
+  <aside id="wavExportPanel" class="instrument-panel hidden" aria-label="Экспорт WAV"><div class="panel-title"><strong>Экспорт WAV</strong></div><div id="wavExportContent"></div></aside>
+  <aside id="effectPanel" class="instrument-panel hidden" aria-label="Эффекты микшера"><div class="panel-title"><strong>Meat Loops · Mixer FX</strong><button id="closeEffects" class="mini" aria-label="Закрыть эффекты">×</button></div><div id="effectContent" style="padding:14px"></div></aside>
+  <section id="recordPanel" class="hidden">
+    <p class="recording-help">Записывайте голос или линейный вход, в том числе во время Play. Для записи под аранжировку выберите SONG. Мониторинг входа выключен.</p>
+    <details id="voiceSettings" open><summary>Устройство и качество записи</summary>
+    <label class="recording-field">Устройство записи <select id="voiceDevice" aria-label="Устройство записи"></select></label>
+    <div class="recording-row"><button id="voiceRefresh" type="button">Обновить устройства</button><button id="voiceConfigure" type="button">Разрешить и настроить</button></div>
+    <div class="recording-row"><label>Каналы <select id="voiceChannels"><option value="1">Моно</option><option value="2">Стерео</option></select></label><label>Частота <select id="voiceRate"><option value="0">Устройства / Auto</option><option value="44100">44 100 Hz</option><option value="48000">48 000 Hz</option><option value="96000">96 000 Hz (если поддерживается)</option></select></label></div>
+    <label class="recording-field"><span><input id="voiceProcessing" type="checkbox"> Шумоподавление и эхоподавление для речи</span></label>
+    <small>Автоусиление запрашивается выключенным. Частота захвата может отличаться от выбранной — фактический формат указан ниже.</small>
+    </details>
+    <p id="voiceFormat" class="recording-format"></p>
+    <div class="recording-row"><strong id="voiceTime">00:00.0</strong><meter id="voiceMeter" min="0" max="1" value="0" aria-label="Уровень микрофона"></meter><span id="voicePeak">Входной уровень</span></div>
+    <p id="voiceStatus" role="status" aria-live="polite">Настройте устройство записи.</p>
+    <div class="recording-row"><button id="voiceRecord" class="primary" type="button" disabled>● Записать</button><button id="voiceStop" type="button" disabled>■ Остановить</button></div>
+    <label class="recording-field">Название дубля <input id="voiceName" placeholder="Voice" maxlength="110"></label>
+    <div class="recording-row"><label>Добавить как <select id="voiceDestination"><option value="playlist">Аудиоклип в Playlist</option><option value="rack">Звук в Channel rack</option></select></label><label>Дорожка <input id="voiceTrack" type="number" min="1" max="500" value="1"></label></div>
+    <label class="recording-field">Сдвиг клипа, мс (компенсация входа вручную) <input id="voiceOffset" type="number" min="-2000" max="2000" value="0"></label>
+    <div class="recording-row"><button id="voiceAdd" class="primary" type="button" disabled>Добавить в проект</button><button id="voiceDownload" type="button" disabled>Скачать WAV</button></div>
+    <small>Сначала запись хранится только в браузере. «Добавить в проект» сохраняет её в вашу библиотеку на сервере. Один дубль — до 32 МБ; при достижении размера он автоматически завершится.</small>
+  </section>
+  <input id="sampleFile" type="file" accept="audio/*,.wav,.flac,.ogg,.aif,.aiff,.wv" hidden>
+  <div id="toast" role="status"></div>
+  <script type="module" src="/bootstrap.js"></script>
+</body></html>

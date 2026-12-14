@@ -1,0 +1,56 @@
+<h1 align="center">🎛️ Meat Loops</h1>
+
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.es.md">Español</a> · <strong>Français</strong> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a><br>
+  <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
+</p>
+
+<p align="center"><strong>Un studio de musique libre que chacun peut héberger et utiliser depuis n’importe quel navigateur moderne.</strong><br>
+  Créez des rythmes, enregistrez des mélodies, mixez avec des effets et exportez en WAV sur ordinateur ou sur mobile.</p>
+
+<p align="center">
+  <a href="https://music.dabox.ru"><strong>▶ Essayer la démo</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Sécurité</a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Séquenceur, Playlist, Piano Roll et table de mixage sur ordinateur"></a>
+  <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Clavier tactile avec Glass FM sur téléphone"></a>
+</p>
+
+## 🚀 Démarrage rapide
+
+Choisissez **Code → Download ZIP**, décompressez l’archive et ouvrez un terminal dans le dossier contenant `run.py`. Exécutez une seule commande de démarrage. La première installation nécessite Internet. Avec Python, vérifiez que le module `venv` est disponible.
+
+| Environnement | Démarrer | Arrêter |
+| --- | --- | --- |
+| Linux / macOS · Python 3.11+ | `python3 run.py` | `Ctrl+C` |
+| Windows · Python 3.11+ | `py -3 run.py` | `Ctrl+C` |
+| Docker Compose v2+ | `docker compose up -d --build` | `docker compose down` |
+
+Ouvrez **[127.0.0.1:8765](http://127.0.0.1:8765)** pour écouter le projet de démonstration **Night sketch**.
+
+> L’accès local se fait sans mot de passe. N’exposez pas ce port à Internet. Python stocke la bibliothèque dans `.meat-loops/` et Docker dans le volume `studio-data`. Sauvegardez vos projets séparément.
+
+## 🎹 Votre première boucle
+
+1. **Créez un rythme.** Passez en mode **PAT** et activez quelques pas sur la ligne **Deep kick** du Channel Rack. Appuyez sur ▶ pour écouter le motif.
+2. **Écrivez une mélodie.** Choisissez **Glass FM** et dessinez des notes dans le Piano Roll. Faites glisser leur bord droit pour modifier leur durée. Sur mobile, touchez **Играть** pour accéder au clavier ou aux pads.
+3. **Construisez le morceau.** Double-cliquez sur une zone vide de la Playlist pour placer le motif ou glissez votre WAV sur une piste. Passez en mode **SONG** pour écouter l’ensemble.
+4. **Mixez et exportez.** Réglez les niveaux et ajoutez des effets avec **FX** dans la table de mixage. **Сохранить** enregistre le projet modifiable et **WAV** exporte le son.
+
+## 🧩 Architecture
+
+- **Navigateur** · L’éditeur JavaScript planifie la lecture des notes et des clips. Web Audio et AudioWorklet assurent la synthèse, les effets et le mixage sur votre appareil.
+- **Serveur** · Python, Starlette et Uvicorn fournissent l’interface, séparent les bibliothèques des utilisateurs et lisent les projets FLP, partitions FSC et préréglages FST.
+
+Meat Loops fonctionne sans FL Studio ni ses DLL. La prise en charge des imports et des plug-ins est partielle, le rendu peut donc varier. La démo utilise des sons de synthèse. Ajoutez vos propres échantillons pour les autres projets.
+
+## ⚖️ Licence
+
+Le code source de Meat Loops est distribué sous la licence [Apache License 2.0](LICENSE). Les contenus et préréglages tiers conservent leurs propres licences.
+
+### 🛡️ Limitation de responsabilité
+
+Meat Loops est fourni en l’état, sans garantie. Dans les limites autorisées par la loi, les auteurs et contributeurs déclinent toute responsabilité pour les dommages liés à son utilisation. Vous êtes responsable de votre utilisation du logiciel et devez disposer des droits nécessaires sur les contenus importés, enregistrés ou partagés.
+
+Meat Loops est un projet indépendant, sans affiliation ni approbation officielle d’Image-Line.

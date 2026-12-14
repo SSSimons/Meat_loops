@@ -1,0 +1,56 @@
+<h1 align="center">🎛️ Meat Loops</h1>
+
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.tr.md">Türkçe</a> · <strong>Español</strong> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a><br>
+  <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
+</p>
+
+<p align="center"><strong>Un estudio musical de código abierto que cualquiera puede alojar y usar desde cualquier navegador moderno.</strong><br>
+  Crea ritmos, graba melodías, mezcla con efectos y exporta en WAV desde el ordenador o el móvil.</p>
+
+<p align="center">
+  <a href="https://music.dabox.ru"><strong>▶ Probar la demo</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Seguridad</a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Secuenciador, Playlist, Piano Roll y mezclador en la versión de escritorio"></a>
+  <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Teclado táctil con Glass FM en el móvil"></a>
+</p>
+
+## 🚀 Inicio rápido
+
+Selecciona **Code → Download ZIP**, descomprime el archivo y abre una terminal en la carpeta de `run.py`. Ejecuta uno de los comandos de inicio. La primera vez necesitas internet. Si usas Python, comprueba que tengas `venv`.
+
+| Entorno | Iniciar | Detener |
+| --- | --- | --- |
+| Linux / macOS · Python 3.11+ | `python3 run.py` | `Ctrl+C` |
+| Windows · Python 3.11+ | `py -3 run.py` | `Ctrl+C` |
+| Docker Compose v2+ | `docker compose up -d --build` | `docker compose down` |
+
+Abre **[127.0.0.1:8765](http://127.0.0.1:8765)** para escuchar el proyecto de ejemplo **Night sketch**.
+
+> El acceso local no requiere contraseña. No expongas el puerto a internet. Python guarda la biblioteca en `.meat-loops/` y Docker en el volumen `studio-data`. Guarda los archivos de proyecto por separado.
+
+## 🎹 Tu primer bucle
+
+1. **Crea un ritmo.** Activa **PAT** y marca algunos pasos en la fila **Deep kick** del Channel Rack. Pulsa ▶ para escuchar el patrón.
+2. **Escribe la melodía.** Selecciona **Glass FM** y dibuja notas en el Piano Roll. Arrastra el borde derecho de una nota para ajustar su duración. En el móvil, toca **Играть** para usar el teclado o los pads.
+3. **Organiza el tema.** Haz doble clic en un espacio vacío de la Playlist para colocar el patrón o arrastra un WAV a una pista. Activa **SONG** para escuchar el arreglo completo.
+4. **Mezcla y exporta.** Ajusta los niveles y añade efectos con **FX** en el mezclador. Pulsa **Сохранить** para guardar el proyecto editable o **WAV** para exportar el audio.
+
+## 🧩 Arquitectura
+
+- **Navegador** · El editor en JavaScript programa la reproducción de las notas y los clips. Web Audio y AudioWorklet se encargan de la síntesis, los efectos y la mezcla en tu dispositivo.
+- **Servidor** · Python, Starlette y Uvicorn sirven la interfaz, separan las bibliotecas de cada usuario e interpretan proyectos FLP, partituras FSC y ajustes FST.
+
+Meat Loops funciona sin FL Studio ni sus DLL. La compatibilidad con los formatos de importación y los plugins es parcial, por lo que el sonido puede variar. La demo usa sonidos sintetizados. Añade tus propias muestras para otros proyectos.
+
+## ⚖️ Licencia
+
+El código fuente de Meat Loops se distribuye bajo la licencia [Apache License 2.0](LICENSE). Los contenidos y ajustes de terceros conservan sus propias licencias.
+
+### 🛡️ Exención de responsabilidad
+
+Meat Loops se ofrece tal cual, sin garantías. En la medida que permita la ley, los autores y colaboradores no responden por los daños derivados de su uso. Eres responsable del uso del programa y de contar con los derechos necesarios sobre el material que importes, grabes o compartas.
+
+Meat Loops es un proyecto independiente, sin afiliación ni respaldo oficial de Image-Line.

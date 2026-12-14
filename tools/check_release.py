@@ -1,0 +1,78 @@
+"""Verify the publication manifest and reject risky files without printing secrets."""
+import hashlib
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+READMES = {"README.md"} | {
+    f"README.{language}.md" for language in
+    ("ru", "tr", "zh", "zh-TW", "ja", "ko", "es", "fr", "de", "it", "pt", "vi", "th")
+}
+# Only publish reviewed captures of the built-in project. Recheck for personal
+# information before replacing either screenshot and updating its digest.
+SCREENSHOTS = {
+    "docs/screenshots/desktop.png": "0dcded0d552be61927a7e0133c5aa7f7015e68f6f9abbb6e40e6b5e2599468a5",
+    "docs/screenshots/mobile.png": "529cbdc2dd7a82d02f8e412093f9d148d00cea5b15037caad1e086f1c2145a91",
+}
+META = {
+    ".gitignore", ".gitattributes", ".dockerignore", "Dockerfile", "compose.yaml",
+    *READMES, *SCREENSHOTS, "LICENSE", "SECURITY.md", "run.py", "tools/check_release.py",
+    ".github/dependabot.yml", ".github/workflows/checks.yml",
+    "prototype/tests/test_web_public.py",
+    "prototype/tests/project-security.test.js", "prototype/package.json",
+}
+RUNTIME = re.compile(
+    r"prototype/(?:[a-z][a-z0-9_]*\.py|requirements-web\.txt|soundgoodizer-profiles\.json"
+    r"|web/(?:index\.html|app-version\.json|[a-z0-9-]+\.(?:js|css)))"
+)
+PRIVATE = re.compile(
+    r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|(?:gh[pousr]_|github_pat_|sk-(?:proj-)?)[\w-]{20,}"
+    r"|AKIA[A-Z0-9]{16}|AIza[\w-]{35}|(?:\d{8,12}:[\w-]{33,})"
+    r"|(?:password|access[_-]?token|api[_-]?key|client[_-]?secret)\s*['\"]?\s*[:=]\s*['\"][^'\"]{12,}['\"]"
+    r"|[A-Za-z]:[\\/]+Users[\\/]+|/(?:home|Users)/[\w.-]+/|data:audio/[\w.+-]+;base64,[A-Za-z0-9+/]{12,}"
+    r"|[a-zA-Z0-9+/]{300,}={0,2}", re.IGNORECASE
+)
+
+
+def manifest():
+    files = META.copy()
+    for line in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or line == "**":
+            continue
+        if not line.startswith("!") or not RUNTIME.fullmatch(line[1:]) or "-test." in line:
+            raise ValueError("Unexpected Docker rule")
+        files.add(line[1:])
+    for name in sorted(files):
+        path = ROOT / name
+        if path.is_symlink() or path.resolve() != path or not path.is_file():
+            raise ValueError(f"Missing file or symlink: {name}")
+        if name in SCREENSHOTS:
+            if hashlib.sha256(path.read_bytes()).hexdigest() != SCREENSHOTS[name]:
+                raise ValueError(f"Unreviewed screenshot: {name}")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if name in READMES:
+            for other in READMES - {name}:
+                if f'href="{other}"' not in text:
+                    raise ValueError(f"Missing language link in {name}: {other}")
+            for image in SCREENSHOTS:
+                if f'src="{image}"' not in text:
+                    raise ValueError(f"Missing screenshot in {name}: {image}")
+            if 'href="LICENSE"' not in text or 'https://music.dabox.ru' not in text:
+                raise ValueError(f"Missing license or demo in {name}")
+        if "\0" in text or PRIVATE.search(text):
+            raise ValueError(f"Review possible private or encoded content in {name}")
+    return files
+
+
+if __name__ == "__main__":
+    files = manifest()
+    tracked = set(subprocess.check_output(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=ROOT, encoding="utf-8"
+    ).split("\0")) - {""}
+    unexpected = tracked - files - {"LICENSE", "LICENSE.md", "NOTICE"}
+    if unexpected or files - tracked:
+        raise SystemExit(f"Review file list. Unexpected: {len(unexpected)}, missing: {len(files - tracked)}")
+    print(f"Checked {len(files)} release files")

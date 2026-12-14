@@ -1,0 +1,7 @@
+import {normalizeLovePhilter,lovePhilterLatencySamples} from './love-philter-dsp.js';
+export function createLovePhilter(context,effect){const p=normalizeLovePhilter(effect);if(!p)throw new TypeError('Invalid Love Philter');
+  const node=new AudioWorkletNode(context,'vital-love-philter',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',channelInterpretation:'speakers',processorOptions:{effect:p}}),processorErrors=[];
+  const patcherParameters=[];for(const name of ['modX','modY']){const param=node.parameters.get(name);param.value=p[name];patcherParameters.push({name,param,read:e=>e[name]});}for(const b of p.banks)for(const field of ['cutoff','resonance','cutoffAmount']){const name=`bank${b.index}${field[0].toUpperCase()+field.slice(1)}`,param=node.parameters.get(name);param.value=b[field];patcherParameters.push({name,param,read:e=>e.banks.find(v=>v.index===b.index)[field]});}
+  node.port.onmessage=({data})=>{if(data?.type==='dsp-error')processorErrors.push({type:'lovePhilter',message:String(data.message)});};node.addEventListener('processorerror',()=>processorErrors.push({type:'lovePhilter',message:'Love Philter processorerror'}));let disposed=false;
+  return {input:node,output:node,nodes:[node],processorErrors,patcherParameters,transports:[node],latencySamples:lovePhilterLatencySamples(p),resetState(){if(!disposed)node.port.postMessage({type:'seek'});},disconnect(){if(disposed)return;disposed=true;node.port.postMessage({type:'dispose'});node.disconnect();}};
+}

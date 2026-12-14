@@ -1,0 +1,42 @@
+name: Release checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "18 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check release contents
+        run: python3 tools/check_release.py
+      - name: Validate imported projects
+        run: node --test prototype/tests/project-security.test.js
+      - name: Test and audit Python
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: --require-hashes -r prototype/requirements-web.txt
+          .venv/bin/python -m pip check
+          .venv/bin/python -m pip install --only-binary=:all: pytest==9.2.0 httpx==0.29.0 pip-audit==2.10.1
+          .venv/bin/python -m pytest -q prototype/tests/test_web_public.py
+          .venv/bin/python -m pip_audit --disable-pip --require-hashes -r prototype/requirements-web.txt
+      - name: Build and verify the editor
+        run: |
+          docker compose up -d --build --wait --wait-timeout 60
+          curl --retry 4 -fsS http://127.0.0.1:8765/api/demo | python3 -c 'import json,sys; assert json.load(sys.stdin)["channels"]'
+          docker save "$(docker compose images -q studio)" -o "$RUNNER_TEMP/studio.tar"
+          docker compose down
+      - name: Scan image for secrets and known vulnerabilities
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/studio.tar:/studio.tar:ro" \
+            aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c \
+            image --input /studio.tar --scanners vuln,secret --exit-code 1 --no-progress
