@@ -22,6 +22,12 @@ META = {
     "prototype/tests/test_web_public.py",
     "prototype/tests/project-security.test.js", "prototype/package.json",
 }
+# Community files can be added from GitHub after a source archive is built.
+# Check their contents like other metadata whenever they are present.
+OPTIONAL_META = {
+    ".github/ISSUE_TEMPLATE/bug_report.md", "CODE_OF_CONDUCT.md",
+    "LICENSE.md", "NOTICE",
+}
 RUNTIME = re.compile(
     r"prototype/(?:[a-z][a-z0-9_]*\.py|requirements-web\.txt|soundgoodizer-profiles\.json"
     r"|web/(?:index\.html|app-version\.json|[a-z0-9-]+\.(?:js|css)))"
@@ -37,6 +43,10 @@ PRIVATE = re.compile(
 
 def manifest():
     files = META.copy()
+    for name in OPTIONAL_META:
+        path = ROOT / name
+        if path.exists() or path.is_symlink():
+            files.add(name)
     for line in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines():
         if line.startswith("#") or line == "**":
             continue
@@ -72,7 +82,7 @@ if __name__ == "__main__":
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=ROOT, encoding="utf-8"
     ).split("\0")) - {""}
-    unexpected = tracked - files - {"LICENSE", "LICENSE.md", "NOTICE"}
+    unexpected = tracked - files
     if unexpected or files - tracked:
         raise SystemExit(f"Review file list. Unexpected: {len(unexpected)}, missing: {len(files - tracked)}")
     print(f"Checked {len(files)} release files")
