@@ -18,16 +18,22 @@
 </p>
 
 <h2 align="center">✨ Why Meat Loops?</h2>
-| | |
-|---|---|
-| 🌐 **浏览器创作** | 无需安装桌面软件，打开浏览器即可开始创作。 |
-| 🎹 **熟悉的工作流程** | 使用 Channel Rack、Piano Roll、Playlist 和 Mixer 制作音乐。 |
-| 📂 **兼容 FL Studio** | 导入受支持的 FLP、FSC 和 FST 文件。 |
-| 🎚️ **内置效果器** | 使用乐器和音频效果器塑造音色。 |
-| 📱 **移动端支持** | 在手机或平板电脑上作曲。 |
-| 🐳 **自行部署** | 使用 Docker 部署自己的音乐工作室。 |
-| 🔓 **开放源代码** | 查看、修改和扩展源代码。 |
-| 💾 **导出 WAV** | 直接从浏览器导出完成的曲目。 |
+
+<table align="center">
+  <thead>
+    <tr><th>优势</th><th>示例</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>🌐 <strong>浏览器创作</strong></td><td>无需安装桌面软件，打开浏览器即可开始创作。</td></tr>
+    <tr><td>🎹 <strong>熟悉的工作流程</strong></td><td>使用 Channel Rack、Piano Roll、Playlist 和 Mixer 制作音乐。</td></tr>
+    <tr><td>📂 <strong>兼容 FL Studio</strong></td><td>导入受支持的 FLP、FSC 和 FST 文件。</td></tr>
+    <tr><td>🎚️ <strong>内置效果器</strong></td><td>使用乐器和音频效果器塑造音色。</td></tr>
+    <tr><td>📱 <strong>移动端支持</strong></td><td>在手机或平板电脑上作曲。</td></tr>
+    <tr><td>🐳 <strong>自行部署</strong></td><td>使用 Docker 部署自己的音乐工作室。</td></tr>
+    <tr><td>🔓 <strong>开放源代码</strong></td><td>查看、修改和扩展源代码。</td></tr>
+    <tr><td>💾 <strong>导出 WAV</strong></td><td>直接从浏览器导出完成的曲目。</td></tr>
+  </tbody>
+</table>
 
 ## 🚀 快速开始
 

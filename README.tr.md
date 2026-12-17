@@ -18,16 +18,22 @@
 </p>
 
 <h2 align="center">✨ Why Meat Loops?</h2>
-| | |
-|---|---|
-| 🌐 **Tarayıcıda çalışır** | Bilgisayarınıza program kurmadan müzik yapmaya başlayın. |
-| 🎹 **Tanıdık arayüz** | Channel Rack, Piano Roll, Playlist ve Mixer. |
-| 📂 **FL Studio uyumluluğu** | Desteklenen FLP, FSC ve FST dosyalarını içe aktarın. |
-| 🎚️ **Dahili efektler** | Enstrümanlar ve ses efektleriyle sesinizi şekillendirin. |
-| 📱 **Mobil uyumlu** | Telefonunuzda veya tabletinizde beste yapın. |
-| 🐳 **Kendi sunucunuzda** | Docker ile kendi müzik stüdyonuzu kurun. |
-| 🔓 **Açık kaynak** | Kaynak kodunu inceleyin, değiştirin ve geliştirin. |
-| 💾 **WAV olarak dışa aktarma** | Tamamladığınız parçaları doğrudan tarayıcınızdan dışa aktarın. |
+
+<table align="center">
+  <thead>
+    <tr><th>Avantaj</th><th>Örnek</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>🌐 <strong>Tarayıcıda çalışır</strong></td><td>Bilgisayarınıza program kurmadan müzik yapmaya başlayın.</td></tr>
+    <tr><td>🎹 <strong>Tanıdık arayüz</strong></td><td>Channel Rack, Piano Roll, Playlist ve Mixer.</td></tr>
+    <tr><td>📂 <strong>FL Studio uyumluluğu</strong></td><td>Desteklenen FLP, FSC ve FST dosyalarını içe aktarın.</td></tr>
+    <tr><td>🎚️ <strong>Dahili efektler</strong></td><td>Enstrümanlar ve ses efektleriyle sesinizi şekillendirin.</td></tr>
+    <tr><td>📱 <strong>Mobil uyumlu</strong></td><td>Telefonunuzda veya tabletinizde beste yapın.</td></tr>
+    <tr><td>🐳 <strong>Kendi sunucunuzda</strong></td><td>Docker ile kendi müzik stüdyonuzu kurun.</td></tr>
+    <tr><td>🔓 <strong>Açık kaynak</strong></td><td>Kaynak kodunu inceleyin, değiştirin ve geliştirin.</td></tr>
+    <tr><td>💾 <strong>WAV olarak dışa aktarma</strong></td><td>Tamamladığınız parçaları doğrudan tarayıcınızdan dışa aktarın.</td></tr>
+  </tbody>
+</table>
 
 ## 🚀 Hızlı başlangıç
 

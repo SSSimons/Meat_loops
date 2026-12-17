@@ -17,16 +17,23 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Bàn phím cảm ứng trên điện thoại với nhạc cụ Glass FM"></a>
 </p>
 
-| | |
-|---|---|
-| 🌐 **Chạy trên trình duyệt** | Bắt đầu sáng tác mà không cần cài phần mềm trên máy tính. |
-| 🎹 **Giao diện quen thuộc** | Channel Rack, Piano Roll, Playlist và Mixer. |
-| 📂 **Tương thích với FL Studio** | Nhập các tệp FLP, FSC và FST được hỗ trợ. |
-| 🎚️ **Hiệu ứng tích hợp** | Tạo chất âm riêng bằng nhạc cụ và hiệu ứng âm thanh. |
-| 📱 **Hỗ trợ thiết bị di động** | Sáng tác trên điện thoại hoặc máy tính bảng. |
-| 🐳 **Tự triển khai** | Dùng Docker để triển khai phòng thu riêng trên máy chủ của bạn. |
-| 🔓 **Mã nguồn mở** | Xem, chỉnh sửa và mở rộng mã nguồn. |
-| 💾 **Xuất WAV** | Xuất bản nhạc đã hoàn thành ngay từ trình duyệt. |
+<h2 align="center">✨ Why Meat Loops?</h2>
+
+<table align="center">
+  <thead>
+    <tr><th>Ưu điểm</th><th>Ví dụ</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>🌐 <strong>Chạy trên trình duyệt</strong></td><td>Bắt đầu sáng tác mà không cần cài phần mềm trên máy tính.</td></tr>
+    <tr><td>🎹 <strong>Giao diện quen thuộc</strong></td><td>Channel Rack, Piano Roll, Playlist và Mixer.</td></tr>
+    <tr><td>📂 <strong>Tương thích với FL Studio</strong></td><td>Nhập các tệp FLP, FSC và FST được hỗ trợ.</td></tr>
+    <tr><td>🎚️ <strong>Hiệu ứng tích hợp</strong></td><td>Tạo chất âm riêng bằng nhạc cụ và hiệu ứng âm thanh.</td></tr>
+    <tr><td>📱 <strong>Hỗ trợ thiết bị di động</strong></td><td>Sáng tác trên điện thoại hoặc máy tính bảng.</td></tr>
+    <tr><td>🐳 <strong>Tự triển khai</strong></td><td>Dùng Docker để triển khai phòng thu riêng trên máy chủ của bạn.</td></tr>
+    <tr><td>🔓 <strong>Mã nguồn mở</strong></td><td>Xem, chỉnh sửa và mở rộng mã nguồn.</td></tr>
+    <tr><td>💾 <strong>Xuất WAV</strong></td><td>Xuất bản nhạc đã hoàn thành ngay từ trình duyệt.</td></tr>
+  </tbody>
+</table>
 
 ## 🚀 Bắt đầu nhanh
 

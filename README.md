@@ -18,8 +18,9 @@
 </p>
 
 <h2 align="center">✨ Why Meat Loops?</h2>
+
 | Advantage | Example |
-|---|---|
+| --- | --- |
 | 🌐 **Browser-based** | Start making music without installing desktop software. |
 | 🎹 **Familiar workflow** | Channel Rack, Piano Roll, Playlist and Mixer. |
 | 📂 **FL Studio compatibility** | Import supported FLP, FSC and FST files. |

@@ -18,16 +18,22 @@
 </p>
 
 <h2 align="center">✨ Why Meat Loops?</h2>
-| | |
-|---|---|
-| 🌐 **No navegador** | Comece a fazer música sem instalar programas no computador. |
-| 🎹 **Ambiente familiar** | Channel Rack, Piano Roll, Playlist e Mixer. |
-| 📂 **Compatibilidade com FL Studio** | Importe arquivos FLP, FSC e FST compatíveis. |
-| 🎚️ **Efeitos integrados** | Dê forma ao seu som com instrumentos e efeitos de áudio. |
-| 📱 **Para dispositivos móveis** | Componha no celular ou tablet. |
-| 🐳 **Hospedagem própria** | Configure seu próprio estúdio de música com Docker. |
-| 🔓 **Código aberto** | Explore, modifique e amplie o código-fonte. |
-| 💾 **Exportação em WAV** | Exporte suas faixas finalizadas diretamente do navegador. |
+
+<table align="center">
+  <thead>
+    <tr><th>Vantagem</th><th>Exemplo</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>🌐 <strong>No navegador</strong></td><td>Comece a fazer música sem instalar programas no computador.</td></tr>
+    <tr><td>🎹 <strong>Ambiente familiar</strong></td><td>Channel Rack, Piano Roll, Playlist e Mixer.</td></tr>
+    <tr><td>📂 <strong>Compatibilidade com FL Studio</strong></td><td>Importe arquivos FLP, FSC e FST compatíveis.</td></tr>
+    <tr><td>🎚️ <strong>Efeitos integrados</strong></td><td>Dê forma ao seu som com instrumentos e efeitos de áudio.</td></tr>
+    <tr><td>📱 <strong>Para dispositivos móveis</strong></td><td>Componha no celular ou tablet.</td></tr>
+    <tr><td>🐳 <strong>Hospedagem própria</strong></td><td>Configure seu próprio estúdio de música com Docker.</td></tr>
+    <tr><td>🔓 <strong>Código aberto</strong></td><td>Explore, modifique e amplie o código-fonte.</td></tr>
+    <tr><td>💾 <strong>Exportação em WAV</strong></td><td>Exporte suas faixas finalizadas diretamente do navegador.</td></tr>
+  </tbody>
+</table>
 
 ## 🚀 Início rápido
 

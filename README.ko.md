@@ -18,16 +18,22 @@
 </p>
 
 <h2 align="center">✨ Why Meat Loops?</h2>
-| | |
-|---|---|
-| 🌐 **브라우저에서 작업** | 컴퓨터에 프로그램을 설치하지 않고 음악 제작을 시작하세요. |
-| 🎹 **익숙한 작업 환경** | Channel Rack, Piano Roll, Playlist, Mixer를 사용하세요. |
-| 📂 **FL Studio 호환성** | 지원되는 FLP, FSC, FST 파일을 불러오세요. |
-| 🎚️ **내장 이펙트** | 악기와 오디오 이펙트로 원하는 소리를 만드세요. |
-| 📱 **모바일 지원** | 휴대폰이나 태블릿으로 작곡하세요. |
-| 🐳 **셀프 호스팅** | Docker로 나만의 음악 스튜디오를 구축하세요. |
-| 🔓 **오픈 소스** | 소스 코드를 살펴보고 수정하거나 기능을 추가하세요. |
-| 💾 **WAV 내보내기** | 완성한 곡을 브라우저에서 바로 내보내세요. |
+
+<table align="center">
+  <thead>
+    <tr><th>장점</th><th>예시</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>🌐 <strong>브라우저에서 작업</strong></td><td>컴퓨터에 프로그램을 설치하지 않고 음악 제작을 시작하세요.</td></tr>
+    <tr><td>🎹 <strong>익숙한 작업 환경</strong></td><td>Channel Rack, Piano Roll, Playlist, Mixer를 사용하세요.</td></tr>
+    <tr><td>📂 <strong>FL Studio 호환성</strong></td><td>지원되는 FLP, FSC, FST 파일을 불러오세요.</td></tr>
+    <tr><td>🎚️ <strong>내장 이펙트</strong></td><td>악기와 오디오 이펙트로 원하는 소리를 만드세요.</td></tr>
+    <tr><td>📱 <strong>모바일 지원</strong></td><td>휴대폰이나 태블릿으로 작곡하세요.</td></tr>
+    <tr><td>🐳 <strong>셀프 호스팅</strong></td><td>Docker로 나만의 음악 스튜디오를 구축하세요.</td></tr>
+    <tr><td>🔓 <strong>오픈 소스</strong></td><td>소스 코드를 살펴보고 수정하거나 기능을 추가하세요.</td></tr>
+    <tr><td>💾 <strong>WAV 내보내기</strong></td><td>완성한 곡을 브라우저에서 바로 내보내세요.</td></tr>
+  </tbody>
+</table>
 
 ## 🚀 빠른 시작
 

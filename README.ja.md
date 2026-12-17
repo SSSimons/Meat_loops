@@ -18,16 +18,22 @@
 </p>
 
 <h2 align="center">✨ Why Meat Loops?</h2>
-| | |
-|---|---|
-| 🌐 **ブラウザーで制作** | パソコンにソフトをインストールせずに音楽制作を始められます。 |
-| 🎹 **おなじみの操作画面** | Channel Rack、Piano Roll、Playlist、Mixer を使って制作できます。 |
-| 📂 **FL Studio との互換性** | 対応する FLP、FSC、FST ファイルを読み込めます。 |
-| 🎚️ **内蔵エフェクト** | 楽器やオーディオエフェクトで音色を作り込めます。 |
-| 📱 **モバイル対応** | スマートフォンやタブレットでも作曲できます。 |
-| 🐳 **セルフホスティング** | Docker で自分専用の音楽スタジオを構築できます。 |
-| 🔓 **オープンソース** | ソースコードを調べて、変更や機能の追加ができます。 |
-| 💾 **WAV 書き出し** | 完成した曲をブラウザーから直接書き出せます。 |
+
+<table align="center">
+  <thead>
+    <tr><th>メリット</th><th>例</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>🌐 <strong>ブラウザーで制作</strong></td><td>パソコンにソフトをインストールせずに音楽制作を始められます。</td></tr>
+    <tr><td>🎹 <strong>おなじみの操作画面</strong></td><td>Channel Rack、Piano Roll、Playlist、Mixer を使って制作できます。</td></tr>
+    <tr><td>📂 <strong>FL Studio との互換性</strong></td><td>対応する FLP、FSC、FST ファイルを読み込めます。</td></tr>
+    <tr><td>🎚️ <strong>内蔵エフェクト</strong></td><td>楽器やオーディオエフェクトで音色を作り込めます。</td></tr>
+    <tr><td>📱 <strong>モバイル対応</strong></td><td>スマートフォンやタブレットでも作曲できます。</td></tr>
+    <tr><td>🐳 <strong>セルフホスティング</strong></td><td>Docker で自分専用の音楽スタジオを構築できます。</td></tr>
+    <tr><td>🔓 <strong>オープンソース</strong></td><td>ソースコードを調べて、変更や機能の追加ができます。</td></tr>
+    <tr><td>💾 <strong>WAV 書き出し</strong></td><td>完成した曲をブラウザーから直接書き出せます。</td></tr>
+  </tbody>
+</table>
 
 ## 🚀 クイックスタート
 
