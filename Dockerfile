@@ -1,12 +1,18 @@
-ARG PYTHON_IMAGE=python:3-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732
-FROM ${PYTHON_IMAGE} AS builder
+ARG PYTHON_IMAGE=python:3-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23
+FROM ${PYTHON_IMAGE} AS base
+# Alpine security fixes may land before the official Python image is rebuilt.
+RUN apk upgrade --no-cache && apk add --no-cache \
+    'busybox>=1.38.0-r10' 'busybox-binsh>=1.38.0-r10' \
+    'ssl_client>=1.38.0-r10' 'sqlite-libs>=3.54.1-r1'
+
+FROM base AS builder
 ARG PIP_NO_INDEX=0
 # Optional local wheels are subject to the same mandatory hashes as PyPI.
 RUN --mount=type=bind,source=prototype,target=/src \
     python -m pip --disable-pip-version-check install --no-cache-dir --no-compile \
     --target=/packages --only-binary=:all: --require-hashes --find-links=/src -r /src/requirements-web.txt
 
-FROM ${PYTHON_IMAGE}
+FROM base
 RUN python -m pip uninstall -y pip && mkdir /data && chown 10001:10001 /data
 COPY --from=builder /packages/ /opt/packages/
 ENV PYTHONPATH=/opt/packages
