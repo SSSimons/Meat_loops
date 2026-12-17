@@ -17,6 +17,7 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Teclado virtual com Glass FM no celular"></a>
 </p>
 
+<h2 align="center">✨ Why Meat Loops?</h2>
 | | |
 |---|---|
 | 🌐 **No navegador** | Comece a fazer música sem instalar programas no computador. |

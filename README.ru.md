@@ -17,7 +17,8 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Сенсорная клавиатура на телефоне с выбранным инструментом Glass FM"></a>
 </p>
 
-| | |
+<h2 align="center">✨ Why Meat Loops?</h2>
+| Преимущество | Пример |
 |---|---|
 | 🌐 **Работа в браузере** | Создавайте музыку без установки программ на компьютер. |
 | 🎹 **Привычный интерфейс** | Channel Rack, Piano Roll, Playlist и Mixer. |

@@ -17,6 +17,7 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="휴대폰에서 Glass FM을 선택한 터치 건반"></a>
 </p>
 
+<h2 align="center">✨ Why Meat Loops?</h2>
 | | |
 |---|---|
 | 🌐 **브라우저에서 작업** | 컴퓨터에 프로그램을 설치하지 않고 음악 제작을 시작하세요. |

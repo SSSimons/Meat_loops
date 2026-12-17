@@ -17,6 +17,7 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="手機觸控鍵盤，目前音色為 Glass FM"></a>
 </p>
 
+<h2 align="center">✨ Why Meat Loops?</h2>
 | | |
 |---|---|
 | 🌐 **瀏覽器創作** | 無需安裝桌面軟體，開啟瀏覽器即可開始創作。 |

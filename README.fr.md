@@ -17,6 +17,7 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Clavier tactile avec Glass FM sur téléphone"></a>
 </p>
 
+<h2 align="center">✨ Why Meat Loops?</h2>
 | | |
 |---|---|
 | 🌐 **Dans le navigateur** | Créez de la musique sans installer de logiciel sur votre ordinateur. |

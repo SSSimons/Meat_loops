@@ -17,6 +17,7 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Telefonda Glass FM seçiliyken dokunmatik klavye"></a>
 </p>
 
+<h2 align="center">✨ Why Meat Loops?</h2>
 | | |
 |---|---|
 | 🌐 **Tarayıcıda çalışır** | Bilgisayarınıza program kurmadan müzik yapmaya başlayın. |

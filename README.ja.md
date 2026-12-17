@@ -17,6 +17,7 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="スマートフォンで Glass FM を選択したタッチ鍵盤"></a>
 </p>
 
+<h2 align="center">✨ Why Meat Loops?</h2>
 | | |
 |---|---|
 | 🌐 **ブラウザーで制作** | パソコンにソフトをインストールせずに音楽制作を始められます。 |

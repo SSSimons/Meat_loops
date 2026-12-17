@@ -17,7 +17,8 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Teclado táctil con Glass FM en el móvil"></a>
 </p>
 
-| | |
+<h2 align="center">✨ Why Meat Loops?</h2>
+| Ventaja | Ejemplo |
 |---|---|
 | 🌐 **Desde el navegador** | Empieza a crear música sin instalar programas en tu ordenador. |
 | 🎹 **Entorno familiar** | Channel Rack, Piano Roll, Playlist y Mixer. |

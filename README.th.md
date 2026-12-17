@@ -17,7 +17,8 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="คีย์บอร์ดสัมผัสบนโทรศัพท์ที่เลือกเสียง Glass FM"></a>
 </p>
 
-| | |
+<h2 align="center">✨ Why Meat Loops?</h2>
+| ข้อได้เปรียบ | ตัวอย่าง |
 |---|---|
 | 🌐 **ใช้งานผ่านเบราว์เซอร์** | เริ่มทำเพลงได้โดยไม่ต้องติดตั้งโปรแกรมบนคอมพิวเตอร์ |
 | 🎹 **เครื่องมือที่คุ้นเคย** | Channel Rack, Piano Roll, Playlist และ Mixer |

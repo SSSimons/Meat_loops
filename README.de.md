@@ -17,7 +17,8 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Touch-Keyboard mit Glass FM auf dem Smartphone"></a>
 </p>
 
-| | |
+<h2 align="center">✨ Why Meat Loops?</h2>
+| Vorteil | Beispiel |
 |---|---|
 | 🌐 **Im Browser** | Mach Musik, ohne ein Programm auf deinem Computer zu installieren. |
 | 🎹 **Vertraute Oberfläche** | Channel Rack, Piano Roll, Playlist und Mixer. |
