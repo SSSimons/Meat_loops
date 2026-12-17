@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <strong>日本語</strong> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>誰でも自分の環境に設置して、モダンブラウザーから使えるオープンソースの音楽スタジオです。</strong><br>
+<p align="center"><strong>ブラウザーで使えるオープンソースの音楽制作スタジオ。</strong><br>
   パソコンやスマホでビート作りからメロディーの録音、エフェクト処理、ミックス、WAV 書き出しまで。</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ デモを開く</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">セキュリティ</a>
+  <a href="https://music.dabox.ru"><strong>▶ スタジオを開く</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 コミュニティ</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 バグを報告</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="デスクトップ版のステップシーケンサー、プレイリスト、ピアノロール、ミキサー"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="スマートフォンで Glass FM を選択したタッチ鍵盤"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **ブラウザーで制作** | パソコンにソフトをインストールせずに音楽制作を始められます。 |
+| 🎹 **おなじみの操作画面** | Channel Rack、Piano Roll、Playlist、Mixer を使って制作できます。 |
+| 📂 **FL Studio との互換性** | 対応する FLP、FSC、FST ファイルを読み込めます。 |
+| 🎚️ **内蔵エフェクト** | 楽器やオーディオエフェクトで音色を作り込めます。 |
+| 📱 **モバイル対応** | スマートフォンやタブレットでも作曲できます。 |
+| 🐳 **セルフホスティング** | Docker で自分専用の音楽スタジオを構築できます。 |
+| 🔓 **オープンソース** | ソースコードを調べて、変更や機能の追加ができます。 |
+| 💾 **WAV 書き出し** | 完成した曲をブラウザーから直接書き出せます。 |
 
 ## 🚀 クイックスタート
 

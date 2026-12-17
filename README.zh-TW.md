@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <strong>繁體中文</strong> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>開源音樂工作室，任何人都能自行架設，透過任何現代瀏覽器使用。</strong><br>
+<p align="center"><strong>在瀏覽器中使用的開源音樂製作工作室。</strong><br>
   用電腦或手機編排節奏、錄製旋律、加入效果、混音並匯出 WAV。</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ 開啟線上展示</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">安全說明</a>
+  <a href="https://music.dabox.ru"><strong>▶ 開啟工作室</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 社群</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 回報問題</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="桌面網頁版的步進音序器、編曲視窗、鋼琴捲軸與混音器"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="手機觸控鍵盤，目前音色為 Glass FM"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **瀏覽器創作** | 無需安裝桌面軟體，開啟瀏覽器即可開始創作。 |
+| 🎹 **熟悉的工作流程** | 使用 Channel Rack、Piano Roll、Playlist 和 Mixer 製作音樂。 |
+| 📂 **相容於 FL Studio** | 匯入支援的 FLP、FSC 和 FST 檔案。 |
+| 🎚️ **內建效果器** | 使用樂器與音訊效果器塑造音色。 |
+| 📱 **支援行動裝置** | 在手機或平板電腦上作曲。 |
+| 🐳 **自行架設** | 使用 Docker 架設自己的音樂工作室。 |
+| 🔓 **開放原始碼** | 檢視、修改及擴充原始碼。 |
+| 💾 **匯出 WAV** | 直接從瀏覽器匯出完成的曲目。 |
 
 ## 🚀 快速開始
 

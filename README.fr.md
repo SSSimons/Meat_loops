@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>Un studio de musique libre que chacun peut héberger et utiliser depuis n’importe quel navigateur moderne.</strong><br>
+<p align="center"><strong>Un studio de production musicale open source dans votre navigateur.</strong><br>
   Créez des rythmes, enregistrez des mélodies, mixez avec des effets et exportez en WAV sur ordinateur ou sur mobile.</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ Essayer la démo</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Sécurité</a>
+  <a href="https://music.dabox.ru"><strong>▶ Ouvrir le studio</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 Communauté</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 Signaler un bug</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Séquenceur, Playlist, Piano Roll et table de mixage sur ordinateur"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Clavier tactile avec Glass FM sur téléphone"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **Dans le navigateur** | Créez de la musique sans installer de logiciel sur votre ordinateur. |
+| 🎹 **Interface familière** | Channel Rack, Piano Roll, Playlist et Mixer. |
+| 📂 **Compatibilité avec FL Studio** | Importez les fichiers FLP, FSC et FST pris en charge. |
+| 🎚️ **Effets intégrés** | Façonnez votre son avec des instruments et des effets audio. |
+| 📱 **Sur mobile** | Composez sur votre téléphone ou votre tablette. |
+| 🐳 **Auto-hébergement** | Déployez votre propre studio de musique avec Docker. |
+| 🔓 **Code ouvert** | Explorez, modifiez et enrichissez le code source. |
+| 💾 **Export WAV** | Exportez vos morceaux terminés directement depuis le navigateur. |
 
 ## 🚀 Démarrage rapide
 

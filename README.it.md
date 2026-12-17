@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>Uno studio musicale open source che chiunque può ospitare e usare da qualsiasi browser moderno.</strong><br>
+<p align="center"><strong>Uno studio di produzione musicale open source nel tuo browser.</strong><br>
   Crea ritmi, registra melodie, mixa con effetti ed esporta in WAV dal computer o dal telefono.</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ Prova la demo</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Sicurezza</a>
+  <a href="https://music.dabox.ru"><strong>▶ Apri lo studio</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 Community</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 Segnala un problema</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Sequencer, Playlist, Piano Roll e mixer sul computer"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Tastiera touch con Glass FM sul telefono"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **Nel browser** | Inizia a creare musica senza installare programmi sul computer. |
+| 🎹 **Interfaccia familiare** | Channel Rack, Piano Roll, Playlist e Mixer. |
+| 📂 **Compatibilità con FL Studio** | Importa i file FLP, FSC e FST supportati. |
+| 🎚️ **Effetti integrati** | Modella il tuo suono con strumenti ed effetti audio. |
+| 📱 **Su dispositivi mobili** | Componi musica sul telefono o sul tablet. |
+| 🐳 **Sul tuo server** | Configura il tuo studio musicale con Docker. |
+| 🔓 **Open source** | Esplora, modifica ed estendi il codice sorgente. |
+| 💾 **Esportazione WAV** | Esporta i tuoi brani finiti direttamente dal browser. |
 
 ## 🚀 Avvio rapido
 

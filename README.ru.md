@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>Музыкальная студия с открытым исходным кодом, которую каждый может развернуть у себя и открыть в любом современном браузере.</strong><br>
+<p align="center"><strong>Музыкальная студия с открытым исходным кодом прямо в браузере.</strong><br>
   Собирайте биты, записывайте мелодии, сводите треки с эффектами и экспортируйте WAV на компьютере или телефоне.</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ Открыть демо</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Безопасность</a>
+  <a href="https://music.dabox.ru"><strong>▶ Открыть студию</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 Сообщество</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 Сообщить об ошибке</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Веб-студия Meat Loops на компьютере с секвенсором, плейлистом, редактором нот и микшером"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Сенсорная клавиатура на телефоне с выбранным инструментом Glass FM"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **Работа в браузере** | Создавайте музыку без установки программ на компьютер. |
+| 🎹 **Привычный интерфейс** | Channel Rack, Piano Roll, Playlist и Mixer. |
+| 📂 **Совместимость с FL Studio** | Импортируйте поддерживаемые файлы FLP, FSC и FST. |
+| 🎚️ **Встроенные эффекты** | Меняйте звучание с помощью инструментов и аудиоэффектов. |
+| 📱 **Мобильная версия** | Сочиняйте музыку на телефоне или планшете. |
+| 🐳 **Свой сервер** | Разверните собственную студию с помощью Docker. |
+| 🔓 **Открытый код** | Изучайте, изменяйте и дополняйте исходный код. |
+| 💾 **Экспорт в WAV** | Экспортируйте готовые треки прямо из браузера. |
 
 ## 🚀 Быстрый старт
 

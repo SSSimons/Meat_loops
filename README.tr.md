@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>Herkesin kendi sunucusunda çalıştırıp herhangi bir modern tarayıcıdan kullanabileceği açık kaynaklı müzik stüdyosu.</strong><br>
+<p align="center"><strong>Doğrudan tarayıcınızda çalışan açık kaynaklı müzik prodüksiyon stüdyosu.</strong><br>
   Bilgisayarda veya telefonda ritim oluşturun, melodi kaydedin, efektlerle miks yapın ve WAV olarak dışa aktarın.</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ Demoyu dene</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Güvenlik</a>
+  <a href="https://music.dabox.ru"><strong>▶ Stüdyoyu aç</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 Topluluk</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 Hata bildir</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Masaüstünde adım dizileyici, Playlist, Piano Roll ve mikser"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Telefonda Glass FM seçiliyken dokunmatik klavye"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **Tarayıcıda çalışır** | Bilgisayarınıza program kurmadan müzik yapmaya başlayın. |
+| 🎹 **Tanıdık arayüz** | Channel Rack, Piano Roll, Playlist ve Mixer. |
+| 📂 **FL Studio uyumluluğu** | Desteklenen FLP, FSC ve FST dosyalarını içe aktarın. |
+| 🎚️ **Dahili efektler** | Enstrümanlar ve ses efektleriyle sesinizi şekillendirin. |
+| 📱 **Mobil uyumlu** | Telefonunuzda veya tabletinizde beste yapın. |
+| 🐳 **Kendi sunucunuzda** | Docker ile kendi müzik stüdyonuzu kurun. |
+| 🔓 **Açık kaynak** | Kaynak kodunu inceleyin, değiştirin ve geliştirin. |
+| 💾 **WAV olarak dışa aktarma** | Tamamladığınız parçaları doğrudan tarayıcınızdan dışa aktarın. |
 
 ## 🚀 Hızlı başlangıç
 

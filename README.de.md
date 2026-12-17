@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>Ein quelloffenes Musikstudio, das jeder selbst hosten und in jedem modernen Browser nutzen kann.</strong><br>
+<p align="center"><strong>Ein Open-Source-Studio für Musikproduktion direkt im Browser.</strong><br>
   Erstelle Beats, nimm Melodien auf, mische mit Effekten und exportiere WAV-Dateien am Computer oder auf dem Smartphone.</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ Demo ausprobieren</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Sicherheit</a>
+  <a href="https://music.dabox.ru"><strong>▶ Studio öffnen</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 Community</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 Fehler melden</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Step-Sequencer, Playlist, Piano Roll und Mixer auf dem Desktop"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Touch-Keyboard mit Glass FM auf dem Smartphone"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **Im Browser** | Mach Musik, ohne ein Programm auf deinem Computer zu installieren. |
+| 🎹 **Vertraute Oberfläche** | Channel Rack, Piano Roll, Playlist und Mixer. |
+| 📂 **Kompatibilität mit FL Studio** | Importiere unterstützte FLP-, FSC- und FST-Dateien. |
+| 🎚️ **Integrierte Effekte** | Gestalte deinen Sound mit Instrumenten und Audioeffekten. |
+| 📱 **Für Mobilgeräte** | Komponiere auf deinem Smartphone oder Tablet. |
+| 🐳 **Selbst hosten** | Richte dein eigenes Musikstudio mit Docker ein. |
+| 🔓 **Open Source** | Lies, ändere und erweitere den Quellcode. |
+| 💾 **WAV-Export** | Exportiere deine fertigen Tracks direkt aus dem Browser. |
 
 ## 🚀 Schnellstart
 

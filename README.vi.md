@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <strong>Tiếng Việt</strong> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>Phòng thu âm nhạc mã nguồn mở mà ai cũng có thể tự triển khai và sử dụng trên mọi trình duyệt hiện đại.</strong><br>
+<p align="center"><strong>Phòng thu sản xuất âm nhạc mã nguồn mở ngay trong trình duyệt.</strong><br>
   Tạo nhịp, thu giai điệu, phối âm với hiệu ứng và xuất WAV trên máy tính hoặc điện thoại.</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ Mở bản dùng thử</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Bảo mật</a>
+  <a href="https://music.dabox.ru"><strong>▶ Mở phòng thu</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 Cộng đồng</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 Báo lỗi</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Bộ tạo nhịp theo bước, Playlist, Piano Roll và bàn trộn trên máy tính"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Bàn phím cảm ứng trên điện thoại với nhạc cụ Glass FM"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **Chạy trên trình duyệt** | Bắt đầu sáng tác mà không cần cài phần mềm trên máy tính. |
+| 🎹 **Giao diện quen thuộc** | Channel Rack, Piano Roll, Playlist và Mixer. |
+| 📂 **Tương thích với FL Studio** | Nhập các tệp FLP, FSC và FST được hỗ trợ. |
+| 🎚️ **Hiệu ứng tích hợp** | Tạo chất âm riêng bằng nhạc cụ và hiệu ứng âm thanh. |
+| 📱 **Hỗ trợ thiết bị di động** | Sáng tác trên điện thoại hoặc máy tính bảng. |
+| 🐳 **Tự triển khai** | Dùng Docker để triển khai phòng thu riêng trên máy chủ của bạn. |
+| 🔓 **Mã nguồn mở** | Xem, chỉnh sửa và mở rộng mã nguồn. |
+| 💾 **Xuất WAV** | Xuất bản nhạc đã hoàn thành ngay từ trình duyệt. |
 
 ## 🚀 Bắt đầu nhanh
 

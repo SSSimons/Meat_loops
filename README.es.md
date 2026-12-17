@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>Un estudio musical de código abierto que cualquiera puede alojar y usar desde cualquier navegador moderno.</strong><br>
+<p align="center"><strong>Un estudio de producción musical de código abierto en tu navegador.</strong><br>
   Crea ritmos, graba melodías, mezcla con efectos y exporta en WAV desde el ordenador o el móvil.</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ Probar la demo</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Seguridad</a>
+  <a href="https://music.dabox.ru"><strong>▶ Abrir el estudio</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 Comunidad</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 Informar de un error</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Secuenciador, Playlist, Piano Roll y mezclador en la versión de escritorio"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Teclado táctil con Glass FM en el móvil"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **Desde el navegador** | Empieza a crear música sin instalar programas en tu ordenador. |
+| 🎹 **Entorno familiar** | Channel Rack, Piano Roll, Playlist y Mixer. |
+| 📂 **Compatibilidad con FL Studio** | Importa archivos FLP, FSC y FST compatibles. |
+| 🎚️ **Efectos integrados** | Dale forma a tu sonido con instrumentos y efectos de audio. |
+| 📱 **Para móviles** | Compón música en tu móvil o tableta. |
+| 🐳 **Alojamiento propio** | Instala tu propio estudio de música con Docker. |
+| 🔓 **Código abierto** | Explora, modifica y amplía el código fuente. |
+| 💾 **Exportación a WAV** | Exporta tus pistas terminadas directamente desde el navegador. |
 
 ## 🚀 Inicio rápido
 

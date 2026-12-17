@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <strong>Português</strong> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>Um estúdio de música de código aberto que qualquer pessoa pode hospedar e usar em qualquer navegador moderno.</strong><br>
+<p align="center"><strong>Um estúdio de produção musical de código aberto no seu navegador.</strong><br>
   Crie batidas, grave melodias, faça a mixagem com efeitos e exporte em WAV no computador ou celular.</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ Abrir a demonstração</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Segurança</a>
+  <a href="https://music.dabox.ru"><strong>▶ Abrir o estúdio</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 Comunidade</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 Relatar um erro</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Sequenciador, Playlist, Piano Roll e mesa de mixagem no computador"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Teclado virtual com Glass FM no celular"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **No navegador** | Comece a fazer música sem instalar programas no computador. |
+| 🎹 **Ambiente familiar** | Channel Rack, Piano Roll, Playlist e Mixer. |
+| 📂 **Compatibilidade com FL Studio** | Importe arquivos FLP, FSC e FST compatíveis. |
+| 🎚️ **Efeitos integrados** | Dê forma ao seu som com instrumentos e efeitos de áudio. |
+| 📱 **Para dispositivos móveis** | Componha no celular ou tablet. |
+| 🐳 **Hospedagem própria** | Configure seu próprio estúdio de música com Docker. |
+| 🔓 **Código aberto** | Explore, modifique e amplie o código-fonte. |
+| 💾 **Exportação em WAV** | Exporte suas faixas finalizadas diretamente do navegador. |
 
 ## 🚀 Início rápido
 

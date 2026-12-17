@@ -5,17 +5,28 @@
   <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt.md">Português</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a>
 </p>
 
-<p align="center"><strong>An open-source music studio anyone can self-host and use in any modern browser.</strong><br>
+<p align="center"><strong>An open-source music production studio in your browser.</strong><br>
   Sequence drums, record melodies, mix with effects and export WAV on desktop or mobile.</p>
 
 <p align="center">
-  <a href="https://music.dabox.ru"><strong>▶ Try the live demo</strong></a> &nbsp;·&nbsp; <a href="LICENSE">Apache-2.0</a> &nbsp;·&nbsp; <a href="SECURITY.md">Security</a>
+  <a href="https://music.dabox.ru"><strong>▶ Launch Studio</strong></a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/discussions">💬 Community</a> &nbsp;·&nbsp; <a href="https://github.com/SSSimons/Meat_loops/issues">🐛 Report a bug</a>
 </p>
 
 <p align="center">
   <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Meat Loops on desktop with the step sequencer, Playlist, Piano Roll and Mixer"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Touch keyboard on a phone with Glass FM selected"></a>
 </p>
+
+| | |
+|---|---|
+| 🌐 **Browser-based** | Start making music without installing desktop software. |
+| 🎹 **Familiar workflow** | Channel Rack, Piano Roll, Playlist and Mixer. |
+| 📂 **FL Studio compatibility** | Import supported FLP, FSC and FST files. |
+| 🎚️ **Built-in effects** | Shape your sound with instruments and audio effects. |
+| 📱 **Mobile friendly** | Compose music from your phone or tablet. |
+| 🐳 **Self-hosted** | Deploy your own music studio with Docker. |
+| 🔓 **Open source** | Inspect, modify and extend the source code. |
+| 💾 **WAV export** | Export your finished tracks directly from the browser. |
 
 ## 🚀 Quick start
 
