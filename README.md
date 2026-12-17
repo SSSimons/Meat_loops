@@ -17,8 +17,8 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Touch keyboard on a phone with Glass FM selected"></a>
 </p>
 
+✨ Why Meat Loops?
 | | |
-|---|---|
 | 🌐 **Browser-based** | Start making music without installing desktop software. |
 | 🎹 **Familiar workflow** | Channel Rack, Piano Roll, Playlist and Mixer. |
 | 📂 **FL Studio compatibility** | Import supported FLP, FSC and FST files. |
