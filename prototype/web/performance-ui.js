@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {PerformanceTake,countInBeat,performanceKeys} from './performance-take.js';
 import {noteName} from './music.js';
 import {renderPianoKeyboard} from './piano-keyboard.js';
@@ -80,7 +81,7 @@ export function mountPerformance({live,getContext,onChannel,onCommit,onError,onS
   }
   async function arm(){
     if(take){finish();return;}if(!ready||arming)return;
-    if(finished?.notes.length&&!globalThis.confirm('Начать новую запись? Предыдущую партию можно сначала добавить в трек.'))return;
+    if(finished?.notes.length&&!globalThis.confirm(t('Начать новую запись? Предыдущую партию можно сначала добавить в трек.')))return;
     arming=true;try{await live.resume();}catch(error){onError(error.message);return;}finally{arming=false;}
     if(!active||!ready||document.hidden)return;
     onStart();releaseAll();finished=null;commit.disabled=true;

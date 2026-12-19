@@ -13,7 +13,7 @@
 [data-layout=mobile] .topbar,[data-layout=mobile] body>footer{display:none}
 [data-layout=mobile] .mobile-head{min-height:calc(var(--mobile-head) + env(safe-area-inset-top));height:calc(var(--mobile-head) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(6px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left));flex-shrink:0;display:flex;align-items:center;gap:8px;background:#202c32;border-bottom:1px solid #53636b}
 [data-layout=mobile] .mobile-head>button{background:transparent;border:0;font-size:23px}
-[data-layout=mobile] .mobile-head>button:last-child{color:#f29391;font-size:17px}
+[data-layout=mobile] .mobile-head>button:last-of-type{color:#f29391;font-size:17px}
 [data-layout=mobile] .mobile-project{flex:1;min-width:0}
 [data-layout=mobile] .mobile-project .project-title{width:100%;padding:0;display:block}
 [data-layout=mobile] .mobile-project strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;font-weight:600}
@@ -34,7 +34,7 @@
 [data-layout=mobile] .mobile-context-toggle>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-layout=mobile] .mobile-context-toggle .mobile-icon{width:18px;flex-shrink:0}
 [data-layout=mobile] .mobile-head>button{flex-shrink:0;height:44px}
-[data-layout=mobile] .mobile-head>button:nth-last-child(2){font-size:14px;color:#c0e6bb;padding:0 8px}
+[data-layout=mobile] .mobile-head>button:nth-last-of-type(2){font-size:14px;color:#c0e6bb;padding:0 8px}
 [data-layout=mobile] .mobile-icon{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 [data-layout=mobile] main{padding:0;gap:0;position:relative;overflow:hidden;min-width:0;flex:1}
 [data-layout=mobile] .workspace{display:contents}
@@ -198,7 +198,7 @@
 /* Wide phones have room for transport mode and editor tools in one top row. */
 @media (orientation:landscape) and (max-height:600px) and (min-width:760px){
  [data-layout=mobile] .mobile-head .mobile-context-toggle{flex:0 1 150px;max-width:150px}
- [data-layout=mobile] .mobile-head>button:nth-last-child(2){margin-left:auto}
+ [data-layout=mobile] .mobile-head>button:nth-last-of-type(2){margin-left:auto}
  [data-layout=mobile] .mobile-current>.mobile-edit-tools{position:fixed;top:env(safe-area-inset-top);left:calc(210px + env(safe-area-inset-left));right:calc(124px + env(safe-area-inset-right));z-index:8;height:44px;min-height:44px;padding:0;gap:2px;background:transparent;border:0;overflow:visible}
  [data-layout=mobile] #toast:not(.error){left:calc(58px + env(safe-area-inset-left));right:auto;bottom:auto;width:150px;max-width:150px}
 }
@@ -260,8 +260,8 @@
   .mobile-context-toggle svg{color:var(--accent);width:18px}
   .mobile-head .mobile-loop{padding:0;color:#9eb3bd}
   .mobile-head .mobile-loop[aria-pressed=true]{color:var(--accent);background:var(--accent-bg)}
-  .mobile-head>button:nth-last-child(2){font-size:13px;font-weight:700;color:var(--accent-text);min-width:52px;padding:0 4px}
-  .mobile-head>button:last-child svg{fill:#ff6e69;stroke:#ff9792;stroke-width:1}
+  .mobile-head>button:nth-last-of-type(2){font-size:13px;font-weight:700;color:var(--accent-text);min-width:52px;padding:0 4px}
+  .mobile-head>button:last-of-type svg{fill:#ff6e69;stroke:#ff9792;stroke-width:1}
   .mobile-edit-tools{background:#283641;border-color:#17232a;align-items:center;padding:3px 6px;gap:3px;overflow-x:auto;scrollbar-width:none}
   .mobile-edit-tools button{border:0;background:transparent;color:#c2d1d9;min-height:44px}
   .mobile-edit-tools button.active,.mobile-edit-tools button[aria-expanded=true]{background:var(--accent-bg);color:var(--accent-text);box-shadow:inset 0 -2px var(--accent)}
@@ -317,7 +317,7 @@
     .mobile-nav button{gap:1px}
     .compact-transport{grid-template-columns:48px 46px 76px minmax(0,210px);justify-content:center}
     .mobile-head .mobile-loop{margin-left:auto}
-    .mobile-head>button:nth-last-child(2){margin-left:0}
+    .mobile-head>button:nth-last-of-type(2){margin-left:0}
   }
   @media(orientation:landscape) and (max-height:600px) and (min-width:760px){
     .mobile-current>.mobile-edit-tools{right:calc(154px + env(safe-area-inset-right));top:calc(2px + env(safe-area-inset-top));padding:0;gap:2px}

@@ -22,6 +22,7 @@ from patcher_modulation_import import decode_patcher_modulation
 from flangus_import import decode_flangus
 from soundgoodizer_import import decode_soundgoodizer
 from convolver_import import decode_convolver
+from delay_bank_import import decode_delay_bank
 from waveshaper_import import decode_waveshaper
 from stroll_dynamics_import import decode_fruity_compressor, decode_delay3, decode_fruity_phaser
 from hyperchorus_import import decode_hyperchorus
@@ -113,6 +114,10 @@ def decode_effect(name, payload, offset=0, bpm=120, _depth=0):
         decoded=decode_effector_trans(payload,bpm)
         if decoded:result.update(decoded)
         else:result['decodeWarning']='Unsupported Effector mode/modulation/gain profile; original state retained.'
+    elif name == 'Fruity Delay Bank':
+        decoded = decode_delay_bank(payload, bpm)
+        if decoded:result.update(decoded)
+        else:result['decodeWarning']='Unsupported Delay Bank version, filter or grain controls.'
     elif name in ('Fruity Balance', 'Fruity Delay 2'):
         decoded = decode_balance(payload) if name == 'Fruity Balance' else decode_delay2(payload, bpm)
         if decoded:result.update(decoded)

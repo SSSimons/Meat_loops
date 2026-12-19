@@ -13,27 +13,22 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Bộ tạo nhịp theo bước, Playlist, Piano Roll và bàn trộn trên máy tính"></a>
+  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Bộ tạo nhịp theo bước, Danh sách phát, Piano roll và bàn trộn trên máy tính"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Bàn phím cảm ứng trên điện thoại với nhạc cụ Glass FM"></a>
 </p>
 
-<h2 align="center">✨ Why Meat Loops?</h2>
+<h2 align="center">✨ Vì sao nên chọn Meat Loops?</h2>
 
-<table align="center">
-  <thead>
-    <tr><th>Ưu điểm</th><th>Ví dụ</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>🌐 <strong>Chạy trên trình duyệt</strong></td><td>Bắt đầu sáng tác mà không cần cài phần mềm trên máy tính.</td></tr>
-    <tr><td>🎹 <strong>Giao diện quen thuộc</strong></td><td>Channel Rack, Piano Roll, Playlist và Mixer.</td></tr>
-    <tr><td>📂 <strong>Tương thích với FL Studio</strong></td><td>Nhập các tệp FLP, FSC và FST được hỗ trợ.</td></tr>
-    <tr><td>🎚️ <strong>Hiệu ứng tích hợp</strong></td><td>Tạo chất âm riêng bằng nhạc cụ và hiệu ứng âm thanh.</td></tr>
-    <tr><td>📱 <strong>Hỗ trợ thiết bị di động</strong></td><td>Sáng tác trên điện thoại hoặc máy tính bảng.</td></tr>
-    <tr><td>🐳 <strong>Tự triển khai</strong></td><td>Dùng Docker để triển khai phòng thu riêng trên máy chủ của bạn.</td></tr>
-    <tr><td>🔓 <strong>Mã nguồn mở</strong></td><td>Xem, chỉnh sửa và mở rộng mã nguồn.</td></tr>
-    <tr><td>💾 <strong>Xuất WAV</strong></td><td>Xuất bản nhạc đã hoàn thành ngay từ trình duyệt.</td></tr>
-  </tbody>
-</table>
+| Ưu điểm | Ví dụ |
+| --- | --- |
+| 🌐 **Chạy trên trình duyệt** | Bắt đầu sáng tác mà không cần cài phần mềm trên máy tính. |
+| 🎹 **Giao diện quen thuộc** | Giá kênh, Piano roll, Danh sách phát và Bàn trộn. |
+| 📂 **Tương thích với FL Studio** | Nhập các tệp FLP, FSC và FST được hỗ trợ. |
+| 🎚️ **Hiệu ứng tích hợp** | Tạo chất âm riêng bằng nhạc cụ và hiệu ứng âm thanh. |
+| 📱 **Hỗ trợ thiết bị di động** | Sáng tác trên điện thoại hoặc máy tính bảng. |
+| 🐳 **Tự triển khai** | Dùng Docker để triển khai phòng thu riêng trên máy chủ của bạn. |
+| 🔓 **Mã nguồn mở** | Xem, chỉnh sửa và mở rộng mã nguồn. |
+| 💾 **Xuất WAV** | Xuất bản nhạc đã hoàn thành ngay từ trình duyệt. |
 
 ## 🚀 Bắt đầu nhanh
 
@@ -51,10 +46,10 @@ Mở **[127.0.0.1:8765](http://127.0.0.1:8765)** để nghe dự án mẫu **Nig
 
 ## 🎹 Tạo vòng lặp đầu tiên
 
-1. **Tạo nhịp.** Chọn **PAT** rồi bật vài ô trên hàng **Deep kick** trong Channel Rack. Nhấn ▶ để nghe đoạn nhạc.
-2. **Viết giai điệu.** Chọn **Glass FM** và vẽ nốt trong Piano Roll. Kéo cạnh phải của nốt để thay đổi trường độ. Trên điện thoại, chạm **Играть** để mở bàn phím hoặc bộ pad.
-3. **Phối bài.** Nhấp đúp vào chỗ trống trong Playlist để đặt đoạn nhạc hoặc kéo tệp WAV vào một rãnh. Chuyển sang **SONG** để nghe cả bài.
-4. **Trộn và xuất âm thanh.** Chỉnh âm lượng và thêm hiệu ứng bằng **FX** trong bàn trộn. Dùng **Сохранить** để lưu dự án có thể chỉnh sửa và **WAV** để xuất âm thanh.
+1. **Tạo nhịp.** Chọn **PAT** rồi bật vài ô trên hàng **Deep kick** trong Giá kênh. Nhấn ▶ để nghe đoạn nhạc.
+2. **Viết giai điệu.** Chọn **Glass FM** và vẽ nốt trong Piano roll. Kéo cạnh phải của nốt để thay đổi trường độ. Trên điện thoại, chạm **Chơi** để mở bàn phím hoặc bộ pad.
+3. **Phối bài.** Nhấp đúp vào chỗ trống trong Danh sách phát để đặt đoạn nhạc hoặc kéo tệp WAV vào một rãnh. Chuyển sang **SONG** để nghe cả bài.
+4. **Trộn và xuất âm thanh.** Chỉnh âm lượng và thêm hiệu ứng bằng **FX** trong bàn trộn. Dùng **Lưu** để lưu dự án có thể chỉnh sửa và **WAV** để xuất âm thanh.
 
 ## 🧩 Kiến trúc
 

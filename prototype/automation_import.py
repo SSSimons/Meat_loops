@@ -41,6 +41,8 @@ def target_for(tag, channels, mixer):
                 return dict(**common,parameter='volume')
             if effect['type']=='delay2' and 0x8000<=parameter<=0x8007:
                 return dict(**common,parameter=['inputPan','inputGain','dryGain','feedback','delayBeats','stereoOffset','delayMode','cutoff'][parameter-0x8000])
+            if effect['type']=='delayBank' and 0x8000<=parameter<=0x8003:
+                return dict(**common,parameter=('dryLevel','wetLevel','inputLevel','feedbackLevel')[parameter-0x8000])
             if effect['type']=='delay3':
                 field={0:'inputGain',7:'spread',11:'diffusionAmount',12:'diffusionSpread',14:'feedback',16:'cutoffControl',17:'resonance',18:'distortion',21:'rateReductionControl',22:'bitReductionControl',23:'wetGain',24:'tone',25:'dryGain'}.get(parameter-0x8000)
                 if field:return dict(**common,parameter=field)
@@ -54,6 +56,8 @@ def target_for(tag, channels, mixer):
                 return dict(**common,parameter=['attackRaw','driveRaw','releaseRaw','gainRaw','attackShape','releaseShape','splitRaw','balanceRaw','processEnabled'][parameter-0x8000])
             if effect['type']=='fastLP' and parameter in (0x8000,0x8001):
                 return dict(**common,parameter='cutoff' if parameter==0x8000 else 'resonance')
+            if effect['type']=='pitchShifter' and parameter==0x8001 and effect.get('engine')=='fft':
+                return dict(**common,parameter='formantCents')
             if effect['type']=='pitchShifter' and (parameter==0x8003 or parameter==0x8000 and effect.get('engine')=='granular'):
                 return dict(**common,parameter='mix' if parameter==0x8003 else 'pitchCents')
             if effect['type']=='pitcher' and parameter in (0x8000,0x8002,0x8003):

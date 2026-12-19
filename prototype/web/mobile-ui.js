@@ -57,11 +57,13 @@ export function mountMobileUI({windows,onLayout,onCommand,getSelection,onCancelE
   const channelLabel=el('label','mobile-context-field','Канал');channelLabel.htmlFor=channel.id;channelLabel.append(channel);
   context.append(projectSlot,patternLabel,channelLabel);patternSlot.addEventListener('change',()=>setContext(false));
   const names={playlist:'Playlist',piano:'Ноты',rack:'Rack',mixer:'Микшер',browser:'Звуки',perform:'Играть'};
-  for(const name of MOBILE_PANELS){const b=button('',names[name],()=>show(name));b.dataset.panel=name;b.append(icon(name),el('small','',names[name]));nav.append(b);}
+  for(const name of MOBILE_PANELS){const b=button('',names[name],()=>show(name));b.dataset.panel=name;b.append(icon(name),el('small','',name==='playlist'?'PlaylistTab':names[name]));nav.append(b);}
   document.body.prepend(head);main.before(context);document.body.append(nav,menu);
   // Reparent existing controls so event handlers, accessibility and state stay shared.
   const moves=[],decorations=[];
   const move=(node,dest)=>{const marker=document.createComment('desktop-control');node.before(marker);moves.push({node,marker,dest});};
+  const languages=document.querySelector('.language-picker');
+  if(languages)move(languages,head);
   const decorate=(node,name)=>{decorations.push({node,name,title:node.getAttribute('title'),label:node.getAttribute('aria-label'),children:[...node.childNodes]});};
   move(document.querySelector('.project-title'),projectSlot);
   move(document.querySelector('.pattern-picker'),patternSlot);
@@ -143,7 +145,9 @@ export function mountMobileUI({windows,onLayout,onCommand,getSelection,onCancelE
       if(channel.dataset.signature!==signature){channel.replaceChildren(...project.channels.map(c=>{const o=el('option','',c.name);o.value=c.id;return o;}));channel.dataset.signature=signature;}channel.value=value;
     }
     modeButton.textContent=document.getElementById('songMode').classList.contains('active')?'SONG':'PAT';
-    contextText.textContent=panel==='piano'?channel.selectedOptions[0]?.textContent||'Ноты':panel==='browser'?'Библиотека':panel==='mixer'?'Микшер':document.getElementById('patternSelect').selectedOptions[0]?.textContent||document.getElementById('projectName').textContent;
+    const name=panel==='piano'?channel.selectedOptions[0]?.textContent:panel==='browser'||panel==='mixer'?null:document.getElementById('patternSelect').selectedOptions[0]?.textContent||document.getElementById('projectName').textContent;
+    contextText.translate=!name;
+    contextText.textContent=name||(panel==='browser'?'Библиотека':panel==='mixer'?'Микшер':'Ноты');
     for(const {name,copy,del,openClip,undo,redo,redoAction} of bars){
       copy.disabled=del.disabled=!getSelection(name);
       if(openClip)openClip.disabled=copy.disabled;

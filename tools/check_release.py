@@ -24,6 +24,7 @@ META = {
     *READMES, *REVIEWED_IMAGES, "LICENSE", "SECURITY.md", "run.py", "tools/check_release.py",
     ".github/dependabot.yml", ".github/workflows/checks.yml",
     "prototype/tests/test_web_public.py",
+    "prototype/tests/test_ui_language.py", "prototype/tests/i18n.test.js",
     "prototype/tests/project-security.test.js", "prototype/package.json",
 }
 # Community files can be added from GitHub after a source archive is built.

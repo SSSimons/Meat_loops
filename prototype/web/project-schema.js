@@ -6,6 +6,7 @@ import {NIGHT_FX_TYPES,nightFxParameters} from './night-fx-model.js';
 import {normalizeDirectWaveLowpass,normalizeDirectWaveVoice,sampleSettings,sampleSettingsOverrides} from './sampler.js';
 import {normalizeInsertEQ} from './insert-eq.js';
 import {DELAY2_FIELDS} from './classic-fx-controls.js';
+import {BANK_LEVELS} from './delay-bank-dsp.js';
 import {DELAY3_CONTROLS} from './delay3-color.js';
 import {normalizeWaveTraveller} from './wave-traveller-dsp.js';
 
@@ -153,8 +154,9 @@ export function validateOwnProject(value){
       if(effect?.type==='fastLP'&&['cutoff','resonance'].includes(t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect?.type==='patcherGain'&&(effect.sourcePlugin||effect.name)==='Fruity Balance'&&t.parameter==='volume')return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect?.type==='delay2'&&DELAY2_FIELDS.includes(t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
+      if(effect?.type==='delayBank'&&BANK_LEVELS.includes(t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect?.type==='delay3'&&Object.hasOwn(DELAY3_CONTROLS,t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
-      if(effect?.type==='pitchShifter'&&(t.parameter==='mix'||t.parameter==='pitchCents'&&effect.engine==='granular'))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
+      if(effect?.type==='pitchShifter'&&(t.parameter==='mix'||t.parameter==='pitchCents'&&effect.engine==='granular'||t.parameter==='formantCents'&&effect.engine==='fft'))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect?.type==='pitcher'&&['speed','fineCents','gender'].includes(t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect?.type==='lovePhilter'&&(['modX','modY'].includes(t.parameter)||typeof t.parameter==='string'&&/^bank[0-7](Cutoff|Resonance|CutoffAmount)$/.test(t.parameter)&&effect.banks.some(b=>b.index===Number(t.parameter[4]))))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect&&NIGHT_FX_TYPES.has(effect.type)&&nightFxParameters(effect.type).includes(t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};

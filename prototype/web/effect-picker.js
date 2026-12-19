@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {EFFECT_CATALOG,catalogEffects} from './effect-catalog.js';
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function renderEffectPicker(root,mixer,{selectedInsertId=0,selectInsert,add}){
@@ -10,7 +11,7 @@ export function renderEffectPicker(root,mixer,{selectedInsertId=0,selectInsert,a
  for(const name of new Set(EFFECT_CATALOG.map(e=>e.category))){const option=node('option',name);option.value=name;category.append(option);}
  const tools=node('div');tools.className='fx-picker-tools';tools.append(search,category);details.append(tools);
  const list=node('div');list.className='fx-catalog';details.append(list);
- const fill=()=>{list.replaceChildren();for(const item of catalogEffects(search.value,category.value)){
+ const fill=()=>{list.replaceChildren();for(const item of catalogEffects(search.value,category.value,t)){
   const button=node('button'),name=node('strong',item.name),description=node('small',item.description);button.type='button';button.append(name,description);button.onclick=()=>add(item.id);list.append(button);
  }if(!list.children.length)list.append(node('p','Ничего не найдено.'));};search.oninput=fill;category.onchange=fill;fill();
  details.ontoggle=()=>{if(details.open)search.focus();};

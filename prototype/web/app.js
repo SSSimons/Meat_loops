@@ -1,4 +1,5 @@
 import {mountMobileUI,studioIcon} from './mobile-ui.js';
+import {t} from './i18n.js';
 import {APP_VERSION} from './app-version.js';
 import {mountVoiceRecorder} from './voice-recorder-ui.js';
 import {tempoClock,compileAutomation,automationSegments} from './automation.js';
@@ -322,9 +323,10 @@ function renderInstrument(id){
   }
   if(c.kind==='sample'&&c.waveTraveller){
     notice.textContent='Wave Traveller → ML Scratch. Отдельные траектории, гейты и громкость для каждой клавиши. Независимый DSP.';
-    root.append(element('p','',c.sample?.name||c.samplePath||'Сэмпл не назначен'));
+    const sample=element('p','',c.sample?.name||c.samplePath||'Сэмпл не назначен');
+    sample.translate=!(c.sample?.name||c.samplePath);root.append(sample);
   }else if(c.kind==='sample'){
-    const sample=element('p','',c.sample?.name||'Сэмпл не назначен'),assign=element('button','','Выбрать сэмпл…');assign.onclick=()=>requestSample(c.id);root.append(sample,assign);
+    const sample=element('p','',c.sample?.name||'Сэмпл не назначен'),assign=element('button','','Выбрать сэмпл…');assign.onclick=()=>requestSample(c.id);sample.translate=!c.sample?.name;root.append(sample,assign);
     const rootKey=element('input');rootKey.type='number';rootKey.min=0;rootKey.max=131;rootKey.value=c.rootKey??60;rootKey.setAttribute('aria-label','Root key сэмпла');
     rootKey.onchange=()=>{snapshot();const value=Number(rootKey.value);c.rootKey=Number.isFinite(value)?clamp(Math.round(value),0,131):60;changed();};root.append(element('p','','Root key (MIDI)'),rootKey);
     const label=element('label','instrument-check'),shot=element('input');shot.type='checkbox';shot.checked=c.oneShot!==false;shot.onchange=()=>{snapshot();c.oneShot=shot.checked;changed();};label.append(shot,element('span','','One-shot · игнорировать длину ноты'));root.append(label);
@@ -547,7 +549,7 @@ function renderPiano() {
   const paintRuler=()=>{
     ctx.fillStyle='#39474e';ctx.fillRect(origin,rulerY,right-origin,RULER);ctx.font='12px Consolas';
     for(let bar=Math.floor(origin/(zoom*4))+1,x=(bar-1)*zoom*4;x<right;x+=zoom*4,bar++){ctx.fillStyle='#bdd1da';ctx.fillText(String(bar),x+6,rulerY+15);}
-    keys.fillStyle='#39474e';keys.fillRect(0,rulerY,58,RULER);keys.fillStyle='#a8bec9';keys.font='10px Segoe UI';keys.fillText('NOTES',9,rulerY+15);
+    keys.fillStyle='#39474e';keys.fillRect(0,rulerY,58,RULER);keys.fillStyle='#a8bec9';keys.font='10px Segoe UI';keys.fillText(t('Ноты').toUpperCase(),6,rulerY+15,46);
   };
   const pattern=currentPattern(),visible=pattern.notes.filter(n=>n.key>=LOW&&n.key<=HIGH&&n.start/project.ppq*zoom<right&&n.start/project.ppq*zoom+n.length/project.ppq*zoom>=origin&&RULER+(HIGH-n.key+1)*ROW>=$('pianoScroll').scrollTop&&RULER+(HIGH-n.key)*ROW<=$('pianoScroll').scrollTop+$('pianoScroll').clientHeight).sort((a,b)=>Number(a.channel===selectedChannel)-Number(b.channel===selectedChannel));
   for(const n of visible) {
@@ -607,7 +609,7 @@ function renderPlaylist() {
   const lastTrack=Math.min(maxTrack,Math.floor((panel.scrollTop+panel.clientHeight-PR)/PT));
   for(let track=firstTrack;track<=lastTrack;track++) {
     const y=PR+track*PT;ctx.fillStyle=track%2?'#2c373d':'#29343a';ctx.fillRect(0,y,width,PT);ctx.fillStyle='#38474f';ctx.fillRect(0,y+PT-1,width,1);
-    ctx.fillStyle='#35434b';ctx.fillRect(0,y,PL-1,PT-1);ctx.fillStyle='#b9c9d2';ctx.font=(mobile?.active?'14px':'12px')+' Segoe UI';ctx.fillText('Track '+(track+1),8,y+PT/2+4);
+    ctx.fillStyle='#35434b';ctx.fillRect(0,y,PL-1,PT-1);ctx.fillStyle='#b9c9d2';ctx.font=(mobile?.active?'14px':'12px')+' Segoe UI';ctx.fillText(t('Track')+' '+(track+1),6,y+PT/2+4,PL-10);
   }
   const origin=panel.scrollLeft,right=origin+panel.clientWidth;
   const gridBeats=Number($('snap').value);
@@ -1436,6 +1438,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();viewBar.querySelector('[data-view="'+entry[0]+'"]').click();
 });
 setupWindows();
+document.addEventListener('ml-language',()=>{if(project){renderPlaylist();renderPiano();}});
 const voiceUI=mountVoiceRecorder($('recordPanel'),{
   contextProvider:()=>engine.context?.state==='running'?engine.context:null,
   onStarted:info=>{

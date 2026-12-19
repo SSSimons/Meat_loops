@@ -1,13 +1,21 @@
 // Host adapter only. A native ASIO host must supply an FFT convolution engine.
 // Embedded IR is project data, never loaded from an FL Studio installation.
 import {readPcmWave} from './sampler.js';
+import {createPatcherPrimitive} from './patcher-primitives.js';
+import {reverbStereoSideGain} from './reverb-dsp.js';
 export function normalizeConvolver(effect){
+  const {inputSeparation=0,wetSeparation=0}=effect??{};
   if(typeof effect?.impulseWave!=='string'||effect.impulseWave.length>5600000||!/^[A-Za-z0-9+/]*={0,2}$/.test(effect.impulseWave)||
     !Number.isInteger(effect.impulseFrames)||effect.impulseFrames<1||
     !Number.isInteger(effect.impulseRate)||effect.impulseRate<8000||effect.impulseRate>192000||
     effect.impulseFrames>effect.impulseRate*8||![1,2].includes(effect.impulseChannels)||
+    ![inputSeparation,wetSeparation].every(x=>Number.isFinite(x)&&Math.abs(x)<=1)||
     ![effect.dryGain,effect.wetGain].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1))return null;
-  return {...effect,type:'convolver',impulseSeconds:effect.impulseFrames/effect.impulseRate,normalizeImpulse:false,approximate:true};
+  return {...effect,inputSeparation,wetSeparation,type:'convolver',impulseSeconds:effect.impulseFrames/effect.impulseRate,normalizeImpulse:false,approximate:true};
+}
+export function convolverSeparationMatrix(value){
+  const side=reverbStereoSideGain(value),same=(1+side)/2,cross=(1-side)/2;
+  return [same,cross,cross,same];
 }
 export const convolverMemoryBytes=(e,rate)=>e.impulseFrames*e.impulseChannels*4+
   Math.ceil(e.impulseFrames*rate/e.impulseRate)*e.impulseChannels*4*16;
@@ -46,14 +54,22 @@ export function createConvolver(context,raw){
   }
   const input=context.createGain(),output=context.createGain(),dry=context.createGain(),wet=context.createGain();
   dry.gain.value=effect.dryGain;wet.gain.value=effect.wetGain;input.connect(dry).connect(output);
+  const nodes=[input,output,dry,wet];
+  const separate=(source,value)=>{
+    if(!value)return source;
+    const stage=createPatcherPrimitive(context,{type:'stereoMatrix',matrix:convolverSeparationMatrix(value)});
+    source.connect(stage.input);nodes.push(...stage.nodes);return stage.output;
+  };
+  const send=separate(input,effect.inputSeparation);
+  separate(wet,effect.wetSeparation).connect(output);
   let processor,disposed=false;
   const install=()=>{
-    if(processor){input.disconnect(processor);processor.disconnect();processor.buffer=null;}
+    if(processor){send.disconnect(processor);processor.disconnect();processor.buffer=null;}
     processor=context.createConvolver();processor.normalize=false;processor.buffer=impulse;
-    input.connect(processor).connect(wet);
+    send.connect(processor).connect(wet);
   };
-  wet.connect(output);install();
-  return {input,output,nodes:[input,output,dry,wet],processorErrors:[],latencySamples:0,
+  install();
+  return {input,output,nodes,processorErrors:[],latencySamples:0,
     resetState(){if(!disposed)install();},
-    disconnect(){if(disposed)return;disposed=true;processor.disconnect();processor.buffer=null;for(const n of [input,output,dry,wet])n.disconnect();}};
+    disconnect(){if(disposed)return;disposed=true;processor.disconnect();processor.buffer=null;for(const n of nodes)n.disconnect();}};
 }

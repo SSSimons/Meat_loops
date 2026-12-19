@@ -13,27 +13,22 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Step-Sequencer, Playlist, Piano Roll und Mixer auf dem Desktop"></a>
+  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Step-Sequencer, Playlist, Pianorolle und Mixer auf dem Desktop"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Touch-Keyboard mit Glass FM auf dem Smartphone"></a>
 </p>
 
-<h2 align="center">✨ Why Meat Loops?</h2>
+<h2 align="center">✨ Warum Meat Loops?</h2>
 
-<table align="center">
-  <thead>
-    <tr><th>Vorteil</th><th>Beispiel</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>🌐 <strong>Im Browser</strong></td><td>Mach Musik, ohne ein Programm auf deinem Computer zu installieren.</td></tr>
-    <tr><td>🎹 <strong>Vertraute Oberfläche</strong></td><td>Channel Rack, Piano Roll, Playlist und Mixer.</td></tr>
-    <tr><td>📂 <strong>Kompatibilität mit FL Studio</strong></td><td>Importiere unterstützte FLP-, FSC- und FST-Dateien.</td></tr>
-    <tr><td>🎚️ <strong>Integrierte Effekte</strong></td><td>Gestalte deinen Sound mit Instrumenten und Audioeffekten.</td></tr>
-    <tr><td>📱 <strong>Für Mobilgeräte</strong></td><td>Komponiere auf deinem Smartphone oder Tablet.</td></tr>
-    <tr><td>🐳 <strong>Selbst hosten</strong></td><td>Richte dein eigenes Musikstudio mit Docker ein.</td></tr>
-    <tr><td>🔓 <strong>Open Source</strong></td><td>Lies, ändere und erweitere den Quellcode.</td></tr>
-    <tr><td>💾 <strong>WAV-Export</strong></td><td>Exportiere deine fertigen Tracks direkt aus dem Browser.</td></tr>
-  </tbody>
-</table>
+| Vorteil | Beispiel |
+| --- | --- |
+| 🌐 **Im Browser** | Mach Musik, ohne ein Programm auf deinem Computer zu installieren. |
+| 🎹 **Vertraute Oberfläche** | Kanalrack, Pianorolle, Playlist und Mixer. |
+| 📂 **Kompatibilität mit FL Studio** | Importiere unterstützte FLP-, FSC- und FST-Dateien. |
+| 🎚️ **Integrierte Effekte** | Gestalte deinen Sound mit Instrumenten und Audioeffekten. |
+| 📱 **Für Mobilgeräte** | Komponiere auf deinem Smartphone oder Tablet. |
+| 🐳 **Selbst hosten** | Richte dein eigenes Musikstudio mit Docker ein. |
+| 🔓 **Open Source** | Lies, ändere und erweitere den Quellcode. |
+| 💾 **WAV-Export** | Exportiere deine fertigen Tracks direkt aus dem Browser. |
 
 ## 🚀 Schnellstart
 
@@ -51,10 +46,10 @@ Lade das Archiv über **Code → Download ZIP** herunter, entpacke es und öffne
 
 ## 🎹 Dein erster Loop
 
-1. **Beat erstellen.** Wechsle zu **PAT** und aktiviere im Channel Rack ein paar Schritte in der Zeile **Deep kick**. Mit ▶ hörst du das Pattern.
-2. **Melodie schreiben.** Wähle **Glass FM** und zeichne Noten in die Piano Roll. Ziehe am rechten Rand einer Note, um ihre Länge zu ändern. Auf dem Smartphone öffnet **Играть** die Tasten und Pads.
+1. **Beat erstellen.** Wechsle zu **PAT** und aktiviere im Kanalrack ein paar Schritte in der Zeile **Deep kick**. Mit ▶ hörst du das Pattern.
+2. **Melodie schreiben.** Wähle **Glass FM** und zeichne Noten in die Pianorolle. Ziehe am rechten Rand einer Note, um ihre Länge zu ändern. Auf dem Smartphone öffnet **Spielen** die Tasten und Pads.
 3. **Arrangieren.** Platziere das Pattern per Doppelklick auf eine freie Stelle in der Playlist oder ziehe eine WAV-Datei auf eine Spur. In **SONG** hörst du das ganze Arrangement.
-4. **Mischen und exportieren.** Passe im Mixer die Pegel an und füge über **FX** Effekte hinzu. **Сохранить** speichert das bearbeitbare Projekt, **WAV** exportiert den Ton.
+4. **Mischen und exportieren.** Passe im Mixer die Pegel an und füge über **FX** Effekte hinzu. **Speichern** speichert das bearbeitbare Projekt, **WAV** exportiert den Ton.
 
 ## 🧩 Architektur
 

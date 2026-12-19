@@ -57,7 +57,7 @@ export function renderEffectEditor(root,mixer,{snapshot,changed,liveChanged=chan
         root.append(node('p','Кривые XYZ управляют поддержанными параметрами; сглаживание и DSP независимые. Неисполняемые связи отмечены выше.'));
         for(const diagnostic of effect.patcherDiagnostics||[])root.append(node('p',diagnostic.message));
       }
-      const grid=node('div');grid.className='instrument-grid';root.append(grid);
+      let grid=node('div');grid.className='instrument-grid';root.append(grid);
       let plot;
       if(effect.type==='parametricEQ'){
         plot=node('canvas');plot.width=400;plot.height=150;plot.className='eq-response';plot.setAttribute('aria-label','Частотная характеристика EQ Meat Loops');root.insertBefore(plot,grid);drawEq(plot,effect,sampleRate);
@@ -76,6 +76,10 @@ export function renderEffectEditor(root,mixer,{snapshot,changed,liveChanged=chan
       };
       control(effect,'wet','Mix',0,1,.01);
       const simple={fastDist:{preRaw:['Pre',64,192,1],thresholdRaw:['Threshold',1,10,1],mode:['A / B',0,1,1],mixRaw:['Mix',0,128,1],postRaw:['Post',0,128,1]},
+        convolver:{dryGain:['Dry',0,1,.001],wetGain:['Wet',0,1,.001],inputSeparation:['Input separation',-1,1,.001],wetSeparation:['Wet separation',-1,1,.001]},
+        pitchShifter:{pitchCents:['Pitch · cents',-1200,1200,1],mix:['Internal mix',0,1,.01],
+          ...(effect.engine==='fft'?{formantCents:['Formant · cents',-1200,1200,1]}:
+            {durationSeconds:['Duration · s',.02,.15,.00001],density:['Density',1,5,.01],jitter:['Jitter',0,1,.01],randomPosition:['Random position',0,1,.01]})},
         fruityFilter:{cutoff:['Cutoff',0,1,.001],resonance:['Resonance',0,1,.001],lowpass:['Low pass',0,1,.01],bandpass:['Band pass',0,1,.01],highpass:['High pass',0,1,.01],doubleFilter:['×2',0,1,1],removeDC:['Remove DC',0,1,1]},
         transientProcessor:{attackRaw:['Attack',0,160,1],releaseRaw:['Release',0,160,1],driveRaw:['Drive',0,160,1],gainRaw:['Gain',0,160,1],attackShape:['Attack shape',0,2,1],releaseShape:['Release shape',0,2,1],splitRaw:['Split frequency',0,160,1],balanceRaw:['Split balance',0,160,1]},
         delay3:{inputGain:['Input',0,1,.01],feedback:['Feedback',0,1.25,.01],wetGain:['Wet',0,1,.01],dryGain:['Dry',0,1,.01],delayBeats:['Time · beats',1/192,4,1/192],delayTimeControl:['Free time',0,1,.001],
@@ -93,6 +97,50 @@ export function renderEffectEditor(root,mixer,{snapshot,changed,liveChanged=chan
         delay2:{inputGain:['Input',0,2,.01],dryGain:['Dry',0,2,.01],feedback:['Feedback',0,.95,.01],delayBeats:['Time · beats',.25,4,.25],cutoff:['Cutoff',0,1,.01]}};
       for(const [key,[label,min,max,step]] of Object.entries(simple[effect.type]||{}))control(effect,key,label,min,max,step);
       const choice=(object,key,label,values)=>{const select=node('select');select.setAttribute('aria-label',`${label} Insert ${insert.id}`);for(const [value,text] of values){const o=node('option',text);o.value=value;select.append(o);}select.value=object[key];select.onchange=()=>{snapshot();object[key]=typeof values[0][0]==='number'?Number(select.value):typeof values[0][0]==='boolean'?select.value==='true':select.value;changed();refresh();};grid.append(select);};
+      if(effect.type==='delayBank'){
+        for(const [key,label] of [['dryLevel','Dry'],['wetLevel','Wet'],['inputLevel','Input'],['feedbackLevel','Feedback']])
+          control(effect,key,label,0,1,.001);
+        choice(effect,'oversample','Oversampling',[[false,'1×'],[true,'2×']]);
+        const main=grid;
+        for(const [i,bank] of effect.banks.entries()){
+          const details=node('details'),title=node('summary',`Bank ${bank.index+1} · ${bank.tempoSync?'Sync':'Free'}`);
+          grid=node('div');grid.className='instrument-grid';details.append(title,grid);root.append(details);
+          const prefix=`B${bank.index+1} · `;
+          choice(bank,'delayMode',prefix+'Mode',[[0,'Off'],[1,'Normal'],[2,'Inverted'],[3,'Ping pong']]);
+          choice(bank,'tempoSync',prefix+'Timing',[[true,'Tempo sync'],[false,'Free time']]);
+          if(bank.tempoSync)control(bank,'delayBeats',prefix+'Beats',0,4,1/1920);
+          else control(bank,'delaySeconds',prefix+'Seconds',0,2,1/3840);
+          control(bank,'stereoOffset',prefix+'Offset · s',-.5,.5,.0001);
+          control(bank,'inputGain',prefix+'Input',-2,2,.001);
+          control(bank,'inputPan',prefix+'Pan',-1,1,.01);
+          control(bank,'feedback',prefix+'Feedback',-1,1,.001);
+          control(bank,'feedbackPan',prefix+'FB pan',-1,1,.01);
+          control(bank,'separation',prefix+'Separation',-1,1,.01);
+          choice(bank,'leaveFirst',prefix+'First echo',[[true,'Leave first echo'],[false,'Process first echo']]);
+          choice(bank,'postFilter',prefix+'Filter position',[[false,'Pre delay'],[true,'Post delay']]);
+          for(const [filter,name] of [[bank.inputFilter,'Input'],[bank.feedbackFilter,'FB']]){
+            choice(filter,'kind',prefix+name+' filter',['Off','LP','BP','Notch','HP'].map((type,n)=>[n,name+' · '+type]));
+            if(filter.kind){
+              choice(filter,'stages',prefix+name+' slope',[[1,'12 dB/oct'],[2,'24 dB/oct'],[3,'36 dB/oct']]);
+              control(filter,'cutoff',prefix+name+' Cut',0,1,.001);
+              control(filter,'resonance',prefix+name+' Res',0,1,.001);
+            }
+          }
+          control(bank,'outputPan',prefix+'Out pan',-1,1,.01);
+          control(bank,'outputGain',prefix+'Out',-2,2,.001);
+          if(effect.banks[i+1]?.index===bank.index+1)control(bank,'nextGain',prefix+'Next',-2,2,.001);
+        }
+        grid=main;
+        if(effect.banks.at(-1).index<7){
+          const add=node('button','+ Bank');add.type='button';
+          add.onclick=()=>{snapshot();const last=effect.banks.at(-1);effect.banks.push({...structuredClone(last),index:last.index+1,nextGain:0});changed();refresh();};
+          grid.append(add);
+        }
+        if(effect.banks.length>1){
+          const remove=node('button','− Bank '+(effect.banks.at(-1).index+1));remove.type='button';
+          remove.onclick=()=>{snapshot();effect.banks.pop();changed();refresh();};grid.append(remove);
+        }
+      }
       if(effect.type==='delay3'){
         choice(effect,'delayMode','Delay model',[[0,'Mono'],[1,'Stereo'],[2,'Ping pong'],[3,'Off · filter / lo-fi']]);
         choice(effect,'filterMode','Feedback filter',[[0,'Low pass'],[1,'High pass'],[2,'Band pass'],[3,'Off']]);

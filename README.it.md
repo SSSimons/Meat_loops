@@ -13,27 +13,22 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Sequencer, Playlist, Piano Roll e mixer sul computer"></a>
+  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Sequencer, Playlist, Piano roll e mixer sul computer"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Tastiera touch con Glass FM sul telefono"></a>
 </p>
 
-<h2 align="center">✨ Why Meat Loops?</h2>
+<h2 align="center">✨ Perché Meat Loops?</h2>
 
-<table align="center">
-  <thead>
-    <tr><th>Vantaggio</th><th>Esempio</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>🌐 <strong>Nel browser</strong></td><td>Inizia a creare musica senza installare programmi sul computer.</td></tr>
-    <tr><td>🎹 <strong>Interfaccia familiare</strong></td><td>Channel Rack, Piano Roll, Playlist e Mixer.</td></tr>
-    <tr><td>📂 <strong>Compatibilità con FL Studio</strong></td><td>Importa i file FLP, FSC e FST supportati.</td></tr>
-    <tr><td>🎚️ <strong>Effetti integrati</strong></td><td>Modella il tuo suono con strumenti ed effetti audio.</td></tr>
-    <tr><td>📱 <strong>Su dispositivi mobili</strong></td><td>Componi musica sul telefono o sul tablet.</td></tr>
-    <tr><td>🐳 <strong>Sul tuo server</strong></td><td>Configura il tuo studio musicale con Docker.</td></tr>
-    <tr><td>🔓 <strong>Open source</strong></td><td>Esplora, modifica ed estendi il codice sorgente.</td></tr>
-    <tr><td>💾 <strong>Esportazione WAV</strong></td><td>Esporta i tuoi brani finiti direttamente dal browser.</td></tr>
-  </tbody>
-</table>
+| Vantaggio | Esempio |
+| --- | --- |
+| 🌐 **Nel browser** | Inizia a creare musica senza installare programmi sul computer. |
+| 🎹 **Interfaccia familiare** | Canali, Piano roll, Playlist e Mixer. |
+| 📂 **Compatibilità con FL Studio** | Importa i file FLP, FSC e FST supportati. |
+| 🎚️ **Effetti integrati** | Modella il tuo suono con strumenti ed effetti audio. |
+| 📱 **Su dispositivi mobili** | Componi musica sul telefono o sul tablet. |
+| 🐳 **Sul tuo server** | Configura il tuo studio musicale con Docker. |
+| 🔓 **Open source** | Esplora, modifica ed estendi il codice sorgente. |
+| 💾 **Esportazione WAV** | Esporta i tuoi brani finiti direttamente dal browser. |
 
 ## 🚀 Avvio rapido
 
@@ -51,10 +46,10 @@ Apri **[127.0.0.1:8765](http://127.0.0.1:8765)** per ascoltare il progetto demo 
 
 ## 🎹 Il tuo primo loop
 
-1. **Crea un ritmo.** Seleziona **PAT** e attiva alcuni passi nella riga **Deep kick** del Channel Rack. Premi ▶ per ascoltare il pattern.
-2. **Scrivi una melodia.** Seleziona **Glass FM** e disegna le note nel Piano Roll. Trascina il bordo destro di una nota per cambiarne la durata. Sul telefono, tocca **Играть** per accedere a tastiera e pad.
+1. **Crea un ritmo.** Seleziona **PAT** e attiva alcuni passi nella riga **Deep kick** del pannello Canali. Premi ▶ per ascoltare il pattern.
+2. **Scrivi una melodia.** Seleziona **Glass FM** e disegna le note nel Piano roll. Trascina il bordo destro di una nota per cambiarne la durata. Sul telefono, tocca **Suona** per accedere a tastiera e pad.
 3. **Crea l’arrangiamento.** Fai doppio clic su uno spazio vuoto della Playlist per inserire il pattern oppure trascina un WAV su una traccia. Passa a **SONG** per ascoltare il brano.
-4. **Mixa ed esporta.** Regola i livelli e aggiungi effetti con **FX** nel mixer. **Сохранить** salva il progetto modificabile, **WAV** esporta l’audio.
+4. **Mixa ed esporta.** Regola i livelli e aggiungi effetti con **FX** nel mixer. **Salva** salva il progetto modificabile, **WAV** esporta l’audio.
 
 ## 🧩 Architettura
 

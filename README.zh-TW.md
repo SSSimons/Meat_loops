@@ -17,23 +17,18 @@
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="手機觸控鍵盤，目前音色為 Glass FM"></a>
 </p>
 
-<h2 align="center">✨ Why Meat Loops?</h2>
+<h2 align="center">✨ 為什麼選擇 Meat Loops？</h2>
 
-<table align="center">
-  <thead>
-    <tr><th>優點</th><th>範例</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>🌐 <strong>瀏覽器創作</strong></td><td>無需安裝桌面軟體，開啟瀏覽器即可開始創作。</td></tr>
-    <tr><td>🎹 <strong>熟悉的工作流程</strong></td><td>使用 Channel Rack、Piano Roll、Playlist 和 Mixer 製作音樂。</td></tr>
-    <tr><td>📂 <strong>相容於 FL Studio</strong></td><td>匯入支援的 FLP、FSC 和 FST 檔案。</td></tr>
-    <tr><td>🎚️ <strong>內建效果器</strong></td><td>使用樂器與音訊效果器塑造音色。</td></tr>
-    <tr><td>📱 <strong>支援行動裝置</strong></td><td>在手機或平板電腦上作曲。</td></tr>
-    <tr><td>🐳 <strong>自行架設</strong></td><td>使用 Docker 架設自己的音樂工作室。</td></tr>
-    <tr><td>🔓 <strong>開放原始碼</strong></td><td>檢視、修改及擴充原始碼。</td></tr>
-    <tr><td>💾 <strong>匯出 WAV</strong></td><td>直接從瀏覽器匯出完成的曲目。</td></tr>
-  </tbody>
-</table>
+| 優點 | 範例 |
+| --- | --- |
+| 🌐 **瀏覽器創作** | 無需安裝桌面軟體，開啟瀏覽器即可開始創作。 |
+| 🎹 **熟悉的工作流程** | 使用通道架、鋼琴捲簾、播放列表和混音器製作音樂。 |
+| 📂 **相容於 FL Studio** | 匯入支援的 FLP、FSC 和 FST 檔案。 |
+| 🎚️ **內建效果器** | 使用樂器與音訊效果器塑造音色。 |
+| 📱 **支援行動裝置** | 在手機或平板電腦上作曲。 |
+| 🐳 **自行架設** | 使用 Docker 架設自己的音樂工作室。 |
+| 🔓 **開放原始碼** | 檢視、修改及擴充原始碼。 |
+| 💾 **匯出 WAV** | 直接從瀏覽器匯出完成的曲目。 |
 
 ## 🚀 快速開始
 
@@ -51,10 +46,10 @@
 
 ## 🎹 製作第一段循環
 
-1. **編排節奏。** 切換到 **PAT**，在 Channel Rack 的 **Deep kick** 那一列點亮幾個步進格。按 ▶ 試聽目前的樂段。
-2. **寫下旋律。** 選擇 **Glass FM**，在 Piano Roll 畫出音符，拖曳右邊緣調整音長。手機上點選 **Играть** 即可使用琴鍵或打擊墊。
-3. **編曲。** 在 Playlist 空白處按兩下加入樂段，或將自己的 WAV 拖曳到音軌上。切換到 **SONG** 試聽整首曲子。
-4. **混音與匯出。** 在混音器調整音量，透過 **FX** 加入效果。點選 **Сохранить** 儲存可編輯的專案，或點選 **WAV** 匯出音訊。
+1. **編排節奏。** 切換到 **PAT**，在通道架的 **Deep kick** 那一列點亮幾個步進格。按 ▶ 試聽目前的樂段。
+2. **寫下旋律。** 選擇 **Glass FM**，在鋼琴捲簾中畫出音符，拖曳右邊緣調整音長。手機上點選 **演奏** 即可使用琴鍵或打擊墊。
+3. **編曲。** 在播放列表的空白處按兩下加入樂段，或將自己的 WAV 拖曳到音軌上。切換到 **SONG** 試聽整首曲子。
+4. **混音與匯出。** 在混音器調整音量，透過 **FX** 加入效果。點選 **儲存** 儲存可編輯的專案，或點選 **WAV** 匯出音訊。
 
 ## 🧩 架構簡介
 

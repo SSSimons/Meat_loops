@@ -21,6 +21,11 @@ export const EFFECT_CATALOG=[
  entry('luxeVerb','LuxeVerb','Пространство и задержка','Реверберация с модуляцией'),
  entry('delay2','Delay 2','Пространство и задержка','Стереозадержка в темп',{inputPan:0,inputGain:.5,dryGain:1,feedback:.35,delayBeats:1,stereoOffset:0,delayMode:0,cutoff:.8,bpm:120}),
  entry('delay3','Delay 3','Пространство и задержка','Модулируемая задержка',{feedback:.35,wetGain:.35}),
+ entry('delayBank','Fruity Delay Bank','Пространство и задержка','Цепочка стереоэхо с фильтрами',{
+   dryLevel:1,wetLevel:.65,inputLevel:1,feedbackLevel:1,oversample:false,
+   banks:[{index:0,inputPan:0,inputGain:1,feedbackPan:0,feedback:.5,separation:0,outputPan:0,outputGain:1,nextGain:0,
+     tempoSync:true,delayBeats:.75,delaySeconds:.375,stereoOffset:0,delayMode:1,leaveFirst:true,postFilter:false,
+     inputFilter:{kind:0,stages:1,cutoff:.5,resonance:.26},feedbackFilter:{kind:0,stages:1,cutoff:.5,resonance:.26}}]}),
  entry('flangus','Flangus','Модуляция и стерео','Многоголосый chorus'),
  entry('hyperchorus','Hyper Chorus','Модуляция и стерео','Широкий модулируемый chorus',{lines:4,delay:.3,feedback:.5,modRate:.3,modAmount:.4,movement:.2,movementRate:.2,mix:.4,phaseDifference:.5,lowPassHz:16000,highPassHz:120}),
  entry('vintagechorus','Vintage Chorus','Модуляция и стерео','Винтажный chorus',{profile:'vintage-chorus-v1',mode:0,waveform:0,speed:.3,phaseDifference:.5,time1:.3,time2:.5,mix:.4,feedback:.2,highPass:.1,gain:0,noise:0,startPhase:0,linked:true,mono:false,invertWet:false,noiseGate:true,tempoSync:false}),
@@ -30,13 +35,13 @@ export const EFFECT_CATALOG=[
  entry('panomatic','PanOMatic','Модуляция и стерео','Панорама и LFO'),
  entry('stereoShaper','Stereo Shaper','Модуляция и стерео','Стереоматрица, задержка и фаза',{matrix:[1,0,0,1],delaySeconds:0,delayChannel:0,postMatrix:false}),
 ];
-export function catalogEffects(query='',category=''){
+export function catalogEffects(query='',category='',translate=s=>s){
  const words=String(query).toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
- return EFFECT_CATALOG.filter(e=>(!category||e.category===category)&&words.every(w=>(e.name+' '+e.description+' '+e.id).toLocaleLowerCase().includes(w)));
+ return EFFECT_CATALOG.filter(e=>(!category||e.category===category)&&words.every(w=>(e.name+' '+e.description+' '+e.id+' '+translate(e.description)+' '+translate(e.category)).toLocaleLowerCase().includes(w)));
 }
 export function createCatalogEffect(id,bpm=120){
  const item=EFFECT_CATALOG.find(e=>e.id===id);if(!item)throw new Error('Эффект отсутствует в каталоге.');
- const e=normalizeMasterEffects([{...structuredClone(item.preset),type:id,name:item.name,sourcePlugin:item.name,enabled:true,wet:1,...(['delay2','delay3'].includes(id)?{bpm}:{})}])[0];
+ const e=normalizeMasterEffects([{...structuredClone(item.preset),type:id,name:item.name,sourcePlugin:item.name,enabled:true,wet:1,...(['delay2','delay3','delayBank'].includes(id)?{bpm}:{})}])[0];
  if(e.type!==id)throw new Error('Настройки эффекта не поддерживаются.');
  e.limitations ||= ['Независимая обработка; точное совпадение с DSP FL Studio не подтверждено.'];return e;
 }

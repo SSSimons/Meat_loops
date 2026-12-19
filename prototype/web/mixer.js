@@ -32,7 +32,7 @@ export function describeMixer(mixer,rate,options={}){
   })));
   const tails=new Map();
   for(const id of compensation.order){const spec=specs.find(s=>s.id===id),incoming=routing.edges.filter(e=>e.to===id&&!e.feedback&&e.kind==='audio');
-    const effects=spec.effectsEnabled===false?[]:spec.effects?.map(e=>e?.type==='delay3'&&Number.isFinite(options.bpm)?{...e,bpm:options.bpm}:e);
+    const effects=spec.effectsEnabled===false?[]:spec.effects?.map(e=>['delay3','delayBank'].includes(e?.type)&&Number.isFinite(options.bpm)?{...e,bpm:options.bpm}:e);
     tails.set(id,Math.max(0,...incoming.map(e=>tails.get(e.from)||0))+effectChainTail(effects,id,options.targets));}
   const tailSeconds=Math.min(60,(tails.get(0)||0)+feedbackTail);
   return {specs,routing,latencies,compensation,delaySamples,tailSeconds};
@@ -69,6 +69,9 @@ export function buildMixerGraph(context,mixer,destination,options={}){
   const maxBufferSeconds=bounded(options.maxBufferSeconds,.1,48,8);
   if(motionCount*2*4*context.sampleRate*maxBufferSeconds>64*1024*1024||dynamicsCount>128||dynamicsCount*context.sampleRate*21+maximusBytes>64*1024*1024||reverbCount*context.sampleRate*16>64*1024*1024)throw new Error('Слишком много буферных/динамических FX для браузерного графа. Уменьшите число активных эффектов.');
   const nightMemoryBudget={used:dynamicsCount*context.sampleRate*21,limit:64*1024*1024};
+  // The host's convolution partitions scale with sample rate. Bound the
+  // whole mixer, including nested Patcher graphs, separately from worklets.
+  const convolutionBudget={used:0,limit:Math.min(160,Math.max(64,80*context.sampleRate/48000))*1024*1024};
   if(routing.edges.some(e=>e.feedback)&&!hasDsp(context))throw new Error('Обратные связи требуют AudioWorklet через HTTPS или localhost.');
   const wireDelay=(from,to,frames)=>{
     if(!frames){from.connect(to);return;}
@@ -85,7 +88,7 @@ export function buildMixerGraph(context,mixer,destination,options={}){
     gain.gain.value=bounded(spec.volume,0,1.5,1);pan.pan.value=bounded(spec.pan,-1,1,0);
     gate.gain.value=spec.enabled===false||routing.audible&&!routing.audible.has(spec.id)&&spec.id!==0?0:1;
     const eq=createInsertEQChain(context,spec.eq,gain);
-    const effects=normalizeMasterEffects(spec.effectsEnabled===false?[]:spec.effects||[]),chain=createEffectChain(context,effects,eq.input,{insert:spec.id,targets:options.targets,bpm:options.bpm,maxBufferSeconds,nightMemoryBudget});chains.push(chain);
+    const effects=normalizeMasterEffects(spec.effectsEnabled===false?[]:spec.effects||[]),chain=createEffectChain(context,effects,eq.input,{insert:spec.id,targets:options.targets,bpm:options.bpm,maxBufferSeconds,nightMemoryBudget,convolutionBudget});chains.push(chain);
     for(const binding of chain.bindings||[])binding.latencySeconds=((compensation.enabled?compensation.arrival.get(spec.id):0)+(binding.offsetSamples||0))/context.sampleRate;
     bindings.push(...(chain.bindings||[]));
     chain.insertId=spec.id;

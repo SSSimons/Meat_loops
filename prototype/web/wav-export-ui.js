@@ -8,6 +8,7 @@ export function mountWavExport(root,{getState,render,download,notice}){
  const filename=field('Имя файла',node('input'));filename.type='text';filename.required=true;filename.maxLength=160;
  const mode=select('Что сохранить',[['song','Вся аранжировка · SONG'],['pattern','Паттерн · PAT']]);
  const pattern=field('Паттерн',node('select'));
+ pattern.translate=false;
  const format=select('Формат',[['pcm24','WAV · 24-bit PCM'],['pcm16','WAV · 16-bit PCM'],['float32','WAV · 32-bit float']]);
  const rate=select('Частота дискретизации',[['44100','44 100 Hz'],['48000','48 000 Hz'],['96000','96 000 Hz']]);
  const channels=select('Каналы',[['stereo','Stereo'],['mono','Mono · L + R']]);

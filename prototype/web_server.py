@@ -19,14 +19,21 @@ from starlette.requests import Request
 from starlette.responses import Response,JSONResponse
 from starlette.routing import Route
 import server as core
+import ui_language
+
+
+def studio_page(body, request):
+    content, language = ui_language.localized_html(body, request.headers)
+    return Response(content, media_type='text/html', headers={
+        'Content-Language':language, 'Vary':'Accept-Language, Cookie'})
 
 LOG=logging.getLogger('vital.web')
 CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 SECURITY={'Content-Security-Policy':CSP,'X-Content-Type-Options':'nosniff',
     'Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
     'Permissions-Policy':'camera=(), microphone=(self), geolocation=()', 'Cache-Control':'no-store'}
-ENTRY='''<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Meat Loops · доступ</title><link rel="stylesheet" href="/entry.css">
+ENTRY='''<!doctype html><html lang="ru" class="loading-language"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meat Loops · доступ</title><link rel="stylesheet" href="/entry.css"><link rel="stylesheet" href="/language.css">
 <body data-vital-entry><main><h1>Meat Loops</h1><p id="entryStatus">Откройте вашу уникальную ссылку для доступа к студии.</p>
 <p>Ссылка открывает все инструменты. Загруженные звуки доступны только в этом браузере.</p></main>
 <script type="module" src="/bootstrap.js"></script></body></html>'''
@@ -157,8 +164,11 @@ def create_app(settings):
             request.state.new_identity=identity
         if path=='/bootstrap.js' and request.method=='GET':
             return Response((core.ROOT/'web/bootstrap.js').read_bytes(),media_type='text/javascript')
+        if path=='/language.css' and request.method=='GET':return Response((core.ROOT/'web/language.css').read_bytes(),media_type='text/css')
         if path=='/entry.css' and request.method=='GET':return Response(ENTRY_CSS,media_type='text/css')
-        if path=='/' and not identity and request.method=='GET':return Response(ENTRY,media_type='text/html')
+        if request.method=='GET' and path in {'/'+name for name in ui_language.SCRIPTS}:
+            return Response((core.ROOT/'web'/path[1:]).read_bytes(),media_type='text/javascript')
+        if path=='/' and not identity and request.method=='GET':return studio_page(ENTRY.encode(),request)
         if path=='/api/session' and request.method=='GET':
             return JSONResponse({'authenticated':True,'mode':'web','allFeatures':True,'publicAccess':settings.public_access} if identity else {'error':'Откройте уникальную ссылку.'},200 if identity else 401)
         login=path=='/api/session' and request.method=='POST'
@@ -198,7 +208,9 @@ def create_app(settings):
                 name=allowed.get(path)
                 if not name:return JSONResponse({'error':'Not found'},404)
                 mime='text/html' if name.endswith('.html') else 'text/css' if name.endswith('.css') else 'application/json' if name.endswith('.json') else 'text/javascript'
-                return Response((core.ROOT/'web'/name).read_bytes(),media_type=mime)
+                data=(core.ROOT/'web'/name).read_bytes()
+                if mime=='text/html':return studio_page(data,request)
+                return Response(data,media_type=mime)
             full_path=path+('?' + request.url.query if request.url.query else '')
             return await anyio.to_thread.run_sync(dispatch,store,identity,full_path,request.method,dict(request.headers),bytes(body))
         except (ValueError,UnicodeError,RecursionError):return JSONResponse({'error':'Некорректный запрос.'},400)

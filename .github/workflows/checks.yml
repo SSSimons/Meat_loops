@@ -20,7 +20,7 @@ jobs:
       - name: Check release contents
         run: python3 tools/check_release.py
       - name: Validate imported projects
-        run: node --test prototype/tests/project-security.test.js
+        run: node --test prototype/tests/project-security.test.js prototype/tests/i18n.test.js
       - name: Test and audit Python
         run: |
           python3 -m venv .venv
@@ -28,7 +28,7 @@ jobs:
           .venv/bin/python -m pip check
           .venv/bin/python -m pip install --only-binary=:all: pytest==9.2.0 httpx2==2.18.1 pip-audit==2.10.1
           .venv/bin/python -m pip check
-          .venv/bin/python -m pytest -q prototype/tests/test_web_public.py
+          .venv/bin/python -m pytest -q prototype/tests/test_web_public.py prototype/tests/test_ui_language.py
           .venv/bin/python -m pip_audit --disable-pip --require-hashes -r prototype/requirements-web.txt
       - name: Build and verify the editor
         run: |

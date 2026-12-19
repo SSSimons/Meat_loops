@@ -28,7 +28,7 @@ export class WindowManager{
     const offset=(this.items.size%7)*27;
     const rect=fitWindow(this.saved[id]||{x:Math.min(innerWidth-width-20,240+offset),y:122+offset,width,height},this.viewport());
     const w={id,title,frame,header,caption,body,grip,rect,normalRect:rect,open:false,minimized:false,maximized:false,kind,onClose,onDock};this.items.set(id,w);
-    const action=(text,name,fn)=>{const b=el('button','',text);b.type='button';b.title=name;b.setAttribute('aria-label',name+': '+title);b.onclick=e=>{e.stopPropagation();fn();};buttons.append(b);return b;};
+    const action=(text,name,fn)=>{const b=el('button','',text);b.type='button';b.dataset.actionLabel=name;b.title=name;b.setAttribute('aria-label',name+': '+title);b.onclick=e=>{e.stopPropagation();fn();};buttons.append(b);return b;};
     if(onDock)action('↙','Вернуть в рабочую область',()=>this.close(id));
     action('−','Свернуть',()=>this.minimize(id));w.maxButton=action('□','Развернуть',()=>this.maximize(id));action('×','Закрыть',()=>this.close(id));
     frame.addEventListener('pointerdown',()=>this.front(w),{capture:true});frame.addEventListener('focusin',()=>this.front(w));
@@ -44,7 +44,7 @@ export class WindowManager{
   }
   adopt(element,{title,width,height,kind='tool'}={}){
     const id=element.id,oldHeader=element.querySelector('.panel-title,.dialog-header');
-    const oldClose=oldHeader?.querySelector('button[aria-label^="Закрыть"]');const closeId=oldClose?.id;oldHeader?.remove();
+    const oldClose=oldHeader?.querySelector('button.mini');const closeId=oldClose?.id;oldHeader?.remove();
     const content=document.createDocumentFragment();while(element.firstChild)content.append(element.firstChild);element.remove();
     const w=this.create({id,title,width,height,kind,content});
     if(closeId)w.header.querySelector('.window-actions button:last-child').id=closeId;
@@ -75,8 +75,8 @@ export class WindowManager{
   }
   destroy(id){const w=this.items.get(id);if(!w)return;w.frame.remove();this.items.delete(id);if(this.active===w)this.active=null;this.updateTray();}
   minimize(id){const w=this.items.get(id);if(!w)return;w.minimized=true;w.frame.classList.add('hidden');if(this.active===w)this.active=null;this.updateTray();}
-  maximize(id){const w=this.items.get(id);if(!w)return;if(!w.maximized){w.normalRect={...w.rect};w.maximized=true;this.paint(w,this.maxRect());}else{w.maximized=false;this.paint(w,fitWindow(w.normalRect,this.viewport()));this.save(w);}w.maxButton.textContent=w.maximized?'❐':'□';w.maxButton.title=w.maximized?'Восстановить размер':'Развернуть';w.maxButton.setAttribute('aria-label',w.maxButton.title+': '+w.title);this.front(w);this.onLayout();}
-  updateTitle(w,title){w.title=title;w.caption.textContent=title;w.frame.setAttribute('aria-label',title);w.header.setAttribute('aria-label','Переместить окно: '+title);for(const b of w.header.querySelectorAll('.window-actions button'))b.setAttribute('aria-label',b.title+': '+title);w.grip.setAttribute('aria-label','Изменить размер: '+title);this.updateTray();}
+  maximize(id){const w=this.items.get(id);if(!w)return;if(!w.maximized){w.normalRect={...w.rect};w.maximized=true;this.paint(w,this.maxRect());}else{w.maximized=false;this.paint(w,fitWindow(w.normalRect,this.viewport()));this.save(w);}w.maxButton.textContent=w.maximized?'❐':'□';w.maxButton.title=w.maxButton.dataset.actionLabel=w.maximized?'Восстановить размер':'Развернуть';w.maxButton.setAttribute('aria-label',w.maxButton.title+': '+w.title);this.front(w);this.onLayout();}
+  updateTitle(w,title){w.title=title;w.caption.textContent=title;w.frame.setAttribute('aria-label',title);w.header.setAttribute('aria-label','Переместить окно: '+title);for(const b of w.header.querySelectorAll('.window-actions button'))b.setAttribute('aria-label',b.dataset.actionLabel+': '+title);w.grip.setAttribute('aria-label','Изменить размер: '+title);this.updateTray();}
   updateTray(){this.tray.replaceChildren();for(const w of this.items.values())if(w.open&&w.minimized){const b=el('button','',w.title);b.type='button';b.setAttribute('aria-label','Восстановить окно: '+w.title);b.onclick=()=>this.show(w.id);this.tray.append(b);}}
   tile(){const visible=[...this.items.values()].filter(w=>w.open&&!w.minimized);if(!visible.length)return;const cols=Math.min(3,Math.ceil(Math.sqrt(visible.length))),rows=Math.ceil(visible.length/cols),width=(innerWidth-18)/cols,height=(innerHeight-180)/rows;
     visible.forEach((w,i)=>{w.maximized=false;w.maxButton.textContent='□';w.maxButton.setAttribute('aria-label','Развернуть: '+w.title);this.paint(w,fitWindow({x:6+(i%cols)*(width+3),y:146+Math.floor(i/cols)*(height+3),width,height},this.viewport()));this.save(w);});this.onLayout();

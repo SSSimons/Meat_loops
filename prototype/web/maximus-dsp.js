@@ -320,12 +320,13 @@ class MaximusCore {
     p.lookaheadMs=this.bandDelay*1000/this.rate;p.masterLookaheadMs=this.masterDelay*1000/this.rate;this.params=p;
     this.lowOff=p.bands[0].mode==='off';this.midOff=p.bands[1].mode==='off';this.highOff=p.bands[2].mode==='off';
     this.allBandsOff=this.lowOff&&this.midOff&&this.highOff;
-    const imported=p.schema==='vital-maximus-state-v1'&&(p.version===15||p.version===10)&&
+    const modern=p.version===14||p.version===15;
+    const imported=p.schema==='vital-maximus-state-v1'&&(modern||p.version===10)&&
       p.sourceFirFilter===false&&!this.split&&!p.masterMidMode&&
       !this.lowOff&&!this.midOff&&!this.highOff;
     const paired=imported&&p.sourceCrossoverLowSlope===0&&p.sourceCrossoverHighSlope===0&&
       p.crossoverLowSlopeDb===12&&p.crossoverHighSlopeDb===12;
-    const use24=imported&&p.version===15&&p.sourceCrossoverLowSlope===1&&p.sourceCrossoverHighSlope===1&&
+    const use24=imported&&modern&&p.sourceCrossoverLowSlope===1&&p.sourceCrossoverHighSlope===1&&
       p.crossoverLowSlopeDb===24&&p.crossoverHighSlopeDb===24;
     if(use24){
       this.iir24??=new Float64Array(36);

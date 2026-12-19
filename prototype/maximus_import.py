@@ -14,6 +14,7 @@ MAX_STATE_BYTES = 512 * 1024
 MAX_GRAPH_POINTS = 2048
 MAX_TOTAL_POINTS = 8192
 SUPPORTED_HEADER = 0x000F0003
+V14_HEADER = 0x000E0003
 PREFIX_BYTES = 0x1FA
 
 
@@ -128,8 +129,9 @@ def decode_maximus(payload):
         reader = _Reader(data)
         header, = reader.unpack('<I')
         legacy = header in (7, 0x000A0003)
-        if header != SUPPORTED_HEADER and not legacy:
+        if header not in (V14_HEADER, SUPPORTED_HEADER) and not legacy:
             return None
+        version = 7 if header == 7 else header >> 16
         prefix = reader.take(PREFIX_BYTES)
         controls = list(struct.unpack_from('<59i', prefix))
         alternate = list(struct.unpack_from('<59i', prefix, 236))
@@ -141,7 +143,9 @@ def decode_maximus(payload):
         else:
             fft_profile, filter_profile = reader.unpack('<2i')
             flags = reader.take(1)[0]
-            options = list(reader.unpack('<6i'))
+            # v14 ends its option bank at byte 539. Reading a sixth word
+            # here would consume the first curve's type.
+            options = list(reader.unpack('<5i' if version == 14 else '<6i'))
         graphs = [reader.graph(2 if header == 7 else 3) for _ in range(8)]
         if reader.pos != len(data):
             raise MaximusDecodeError('Unknown trailing Maximus data.')
@@ -166,10 +170,10 @@ def decode_maximus(payload):
         if not 0 <= oversampling_index <= 8 or prefix[504] not in (0, 1) or prefix[505] not in (0, 1):
             raise MaximusDecodeError('Unsupported quality/mid-mode selector.')
         diagnostics = [
-            'Independent crossover. Imported v15 three-band 12/12 and 24/24 dB IIR use paired low/high-pass sections. Other profiles and FIR remain approximations.',
+            'Independent crossover. Compatible v14/v15 three-band 12/12 and 24/24 dB IIR use paired low/high-pass sections. Other profiles and FIR remain approximations.',
             'Independent peak/RMS detectors, ordered attack/release stages, sustain windows and secondary release; native behavior is approximated.',
             'Saturation modes and curve tension approximated; no native reference/null comparison.',
-            'Stereo linking/separation approximated. The v15 24/24 dB IIR path blends delayed dry and processed samples per band.',
+            'Stereo linking/separation approximated. The v14/v15 24/24 dB IIR path blends delayed dry and processed samples per band.',
             'Saved crossover/oversampling options are retained; exact native filter, overshoot and aliasing behavior is not established.',
         ]
         if legacy:
@@ -183,7 +187,7 @@ def decode_maximus(payload):
         if prefix[505]:
             diagnostics.append('Alternate native FIR-filter option retained; exact native predicate/response remains unimplemented.')
         return dict(type='maximus', enabled=True, wet=1, sourcePlugin='Maximus',
-                    schema='vital-maximus-state-v1', version=(7 if header == 7 else 10) if legacy else 15,
+                    schema='vital-maximus-state-v1', version=version,
                     bands=bands[:3], master=bands[3],
                     crossoverLowHz=maximus_frequency(controls[0]),
                     crossoverHighHz=maximus_frequency(controls[2]),

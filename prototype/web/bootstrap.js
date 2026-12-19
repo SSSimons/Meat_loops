@@ -28,8 +28,17 @@ function hidePathInput(field,button){
 }
 // Opening an entry link while already on / is a same-document navigation.
 window.addEventListener('hashchange',()=>consumeLink().catch(showError));
+async function localizePage(){
+  const classes=document.documentElement?.classList;
+  if(!classes?.contains('loading-language'))return;
+  try { await (await import('./i18n.js')).initLanguages(); }
+  catch(error){ console.error('Meat Loops language files',error); }
+  finally { classes.remove('loading-language'); }
+}
 try {
-  if(!await consumeLink()&&!document.body.hasAttribute('data-vital-entry')){
+  const redirecting=await consumeLink();
+  if(!redirecting)await localizePage();
+  if(!redirecting&&!document.body.hasAttribute('data-vital-entry')){
     const response=await fetch('/api/session');
     if(response.status!==404){if(!response.ok){location.replace('/');throw new Error('Требуется уникальная ссылка.');}
       document.documentElement.dataset.mode='web';
@@ -43,4 +52,4 @@ try {
     if(response.status!==404||health?.packPath!==true)hidePathInput('packPath','openPackPath');
     await import('./app.js');
   }
-}catch(error){showError(error);}
+}catch(error){await localizePage();showError(error);}

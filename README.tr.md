@@ -13,27 +13,22 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Masaüstünde adım dizileyici, Playlist, Piano Roll ve mikser"></a>
+  <a href="docs/screenshots/desktop.png"><img src="docs/screenshots/desktop.png" width="74%" alt="Masaüstünde adım dizileyici, Çalma listesi, Piyano rulosu ve mikser"></a>
   <a href="docs/screenshots/mobile.png"><img src="docs/screenshots/mobile.png" width="23.3%" alt="Telefonda Glass FM seçiliyken dokunmatik klavye"></a>
 </p>
 
-<h2 align="center">✨ Why Meat Loops?</h2>
+<h2 align="center">✨ Neden Meat Loops?</h2>
 
-<table align="center">
-  <thead>
-    <tr><th>Avantaj</th><th>Örnek</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>🌐 <strong>Tarayıcıda çalışır</strong></td><td>Bilgisayarınıza program kurmadan müzik yapmaya başlayın.</td></tr>
-    <tr><td>🎹 <strong>Tanıdık arayüz</strong></td><td>Channel Rack, Piano Roll, Playlist ve Mixer.</td></tr>
-    <tr><td>📂 <strong>FL Studio uyumluluğu</strong></td><td>Desteklenen FLP, FSC ve FST dosyalarını içe aktarın.</td></tr>
-    <tr><td>🎚️ <strong>Dahili efektler</strong></td><td>Enstrümanlar ve ses efektleriyle sesinizi şekillendirin.</td></tr>
-    <tr><td>📱 <strong>Mobil uyumlu</strong></td><td>Telefonunuzda veya tabletinizde beste yapın.</td></tr>
-    <tr><td>🐳 <strong>Kendi sunucunuzda</strong></td><td>Docker ile kendi müzik stüdyonuzu kurun.</td></tr>
-    <tr><td>🔓 <strong>Açık kaynak</strong></td><td>Kaynak kodunu inceleyin, değiştirin ve geliştirin.</td></tr>
-    <tr><td>💾 <strong>WAV olarak dışa aktarma</strong></td><td>Tamamladığınız parçaları doğrudan tarayıcınızdan dışa aktarın.</td></tr>
-  </tbody>
-</table>
+| Avantaj | Örnek |
+| --- | --- |
+| 🌐 **Tarayıcıda çalışır** | Bilgisayarınıza program kurmadan müzik yapmaya başlayın. |
+| 🎹 **Tanıdık arayüz** | Kanal rafı, Piyano rulosu, Çalma listesi ve Mikser. |
+| 📂 **FL Studio uyumluluğu** | Desteklenen FLP, FSC ve FST dosyalarını içe aktarın. |
+| 🎚️ **Dahili efektler** | Enstrümanlar ve ses efektleriyle sesinizi şekillendirin. |
+| 📱 **Mobil uyumlu** | Telefonunuzda veya tabletinizde beste yapın. |
+| 🐳 **Kendi sunucunuzda** | Docker ile kendi müzik stüdyonuzu kurun. |
+| 🔓 **Açık kaynak** | Kaynak kodunu inceleyin, değiştirin ve geliştirin. |
+| 💾 **WAV olarak dışa aktarma** | Tamamladığınız parçaları doğrudan tarayıcınızdan dışa aktarın. |
 
 ## 🚀 Hızlı başlangıç
 
@@ -51,10 +46,10 @@
 
 ## 🎹 İlk döngünüz
 
-1. **Ritmi oluşturun.** **PAT** modunda Channel Rack içindeki **Deep kick** satırında birkaç adımı seçin. Kalıbı dinlemek için ▶ düğmesine basın.
-2. **Melodiyi yazın.** **Glass FM** seçin ve Piano Roll üzerinde notalar çizin. Süreyi değiştirmek için notanın sağ kenarını sürükleyin. Telefonda tuşlara ve pedlere **Играть** sekmesinden ulaşabilirsiniz.
-3. **Parçayı düzenleyin.** Kalıbı eklemek için Playlist üzerinde boş bir yere çift tıklayın veya bir WAV dosyasını kanala sürükleyin. Tüm düzenlemeyi **SONG** modunda dinleyin.
-4. **Miks yapın ve kaydedin.** Mikserde ses seviyelerini ayarlayın ve **FX** ile efekt ekleyin. Düzenlenebilir projeyi **Сохранить**, ses dosyasını ise **WAV** ile kaydedin.
+1. **Ritmi oluşturun.** **PAT** modunda kanal rafındaki **Deep kick** satırında birkaç adımı seçin. Deseni dinlemek için ▶ düğmesine basın.
+2. **Melodiyi yazın.** **Glass FM** seçin ve piyano rulosunda notalar çizin. Süreyi değiştirmek için notanın sağ kenarını sürükleyin. Telefonda tuşlara ve pedlere **Çal** sekmesinden ulaşabilirsiniz.
+3. **Parçayı düzenleyin.** Deseni eklemek için çalma listesinde boş bir yere çift tıklayın veya bir WAV dosyasını kanala sürükleyin. Tüm düzenlemeyi **SONG** modunda dinleyin.
+4. **Miks yapın ve kaydedin.** Mikserde ses seviyelerini ayarlayın ve **FX** ile efekt ekleyin. Düzenlenebilir projeyi **Kaydet**, ses dosyasını ise **WAV** ile kaydedin.
 
 ## 🧩 Mimari
 

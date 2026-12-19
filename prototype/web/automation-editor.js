@@ -2,6 +2,7 @@ import {targetKey} from './automation.js';
 import {NIGHT_FX_TYPES,nightFxParameters} from './night-fx-model.js';
 import {compilePatcherControls} from './patcher-control-graph.js';
 import {DELAY2_FIELDS} from './classic-fx-controls.js';
+import {BANK_LEVELS} from './delay-bank-dsp.js';
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function automationChoices(project){
   const rows=[];
@@ -14,7 +15,7 @@ export function automationChoices(project){
       const slot=e.slot??n;
       for(const parameter of ['wet','enabled'])rows.push({target:{scope:'effect',id:i.id,slot,parameter},label:`Insert ${i.id} · Slot ${slot+1} · ${e.name||e.type} · ${parameter}`});
       if(NIGHT_FX_TYPES.has(e.type))for(const parameter of nightFxParameters(e.type))rows.push({target:{scope:'effect',id:i.id,slot,parameter},label:`Insert ${i.id} · Slot ${slot+1} · ${e.name||e.type} · ${parameter}`});
-      for(const parameter of e.type==='delay2'?DELAY2_FIELDS:e.type==='patcherGain'&&(e.sourcePlugin||e.name)==='Fruity Balance'?['volume']:[])rows.push({target:{scope:'effect',id:i.id,slot,parameter},label:`Insert ${i.id} · Slot ${slot+1} · ${e.name||e.type} · ${parameter}`});
+      for(const parameter of e.type==='delayBank'?BANK_LEVELS:e.type==='delay2'?DELAY2_FIELDS:e.type==='patcherGain'&&(e.sourcePlugin||e.name)==='Fruity Balance'?['volume']:[])rows.push({target:{scope:'effect',id:i.id,slot,parameter},label:`Insert ${i.id} · Slot ${slot+1} · ${e.name||e.type} · ${parameter}`});
       if(e.type==='parametricEQ')for(let band=0;band<(e.bands||[]).length;band++)for(const parameter of ['frequency','gainDb'])rows.push({target:{scope:'effect',id:i.id,slot,band,parameter},label:`Insert ${i.id} · EQ ${slot+1} · Band ${band+1} · ${parameter}`});
       if(e.type==='patcher')for(const macro of compilePatcherControls(e.graph).macros)rows.push({target:{scope:'effect',id:i.id,slot,parameter:macro.key},label:`Insert ${i.id} · Patcher ${slot+1} · ${macro.name}`});
     }

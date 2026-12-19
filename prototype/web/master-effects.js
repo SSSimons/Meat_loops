@@ -52,6 +52,8 @@ import {normalizeMultiband,multibandLatencySamples,multibandMemoryBytes,multiban
 import {createMultibandCompressor} from './multiband-compressor-voice.js';
 import {normalizeDelay2,delay2MemoryBytes,delay2TailSeconds} from './delay2-dsp.js';
 import {createDelay2} from './delay2-voice.js';
+import {BANK_LEVELS,normalizeDelayBank,delayBankMemoryBytes,delayBankTailSeconds} from './delay-bank-dsp.js';
+import {createDelayBank} from './delay-bank-voice.js';
 import {normalizeEquo} from './equo-dsp.js';
 import {normalizeSqueeze} from './squeeze-dsp.js';
 import {normalizeEmphasis,emphasisLatencySamples,emphasisMemoryBytes} from './emphasis-dsp.js';
@@ -69,9 +71,11 @@ const independentEffects={
   fastDist:{normalize:normalizeFastDist,memory:()=>16,tail:()=>0,create:createFastDist,controls:Object.fromEntries(Object.entries(FAST_DIST_RANGES).map(([k,[lo,hi]])=>[k,[lo,hi]]))},
   effectorTrans:{normalize:normalizeStrollEffect,memory:strollEffectMemoryBytes,tail:strollEffectTailSeconds,create:createStrollEffect},
   delay2:{normalize:normalizeDelay2,memory:delay2MemoryBytes,tail:delay2TailSeconds,create:createDelay2},
+  delayBank:{normalize:normalizeDelayBank,memory:delayBankMemoryBytes,tail:delayBankTailSeconds,create:createDelayBank,
+    controls:Object.fromEntries(BANK_LEVELS.map(name=>[name,[0,1]]))},
   fastLP:{normalize:normalizeFastLP,memory:fastLPMemoryBytes,latency:fastLPLatencySamples,tail:fastLPTailSeconds,create:createFastLP,controls:{cutoff:[0,1],resonance:[0,1]}},
   peakController:{normalize:normalizePeakController,memory:peakControllerMemoryBytes,tail:peakControllerTailSeconds,create:createPeakController},
-  pitchShifter:{normalize:normalizePitchShifter,memory:pitchShifterMemoryBytes,latency:pitchShifterLatencySamples,tail:pitchShifterTailSeconds,create:createPitchShifter,controls:{pitchCents:[-1200,1200],mix:[0,1]}},
+  pitchShifter:{normalize:normalizePitchShifter,memory:pitchShifterMemoryBytes,latency:pitchShifterLatencySamples,tail:pitchShifterTailSeconds,create:createPitchShifter,controls:{pitchCents:[-1200,1200],formantCents:[-1200,1200],mix:[0,1]}},
   distructor:{normalize:normalizeDistructor,memory:distructorMemoryBytes,tail:distructorTailSeconds,latency:distructorLatencySamples,create:createDistructor},
   waveshaper:{controls:{preRaw:[64,192],mixRaw:[0,128],postRaw:[0,128]},normalize:normalizeWaveShaper,memory:waveShaperMemoryBytes,tail:waveShaperTailSeconds,latency:waveShaperLatencySamples,create:createWaveShaper},
   fruityCompressor:{normalize:normalizeStrollEffect,memory:strollEffectMemoryBytes,tail:strollEffectTailSeconds,create:createStrollEffect},
@@ -228,18 +232,24 @@ export function eqResponse(raw,frequency,sampleRate=48000){
 }
 
 export function createEffectChain(context,raw,destination,options={}){
-  const effects=normalizeMasterEffects(Array.isArray(raw)?raw.map(e=>['delay2','delay3','effectorTrans'].includes(e?.type)&&Number.isFinite(options.bpm)?{...e,bpm:options.bpm}:e):raw),nodes=[],bindings=[],detectors=[],transports=[],midiReceivers=[],controllerOutputs=[],resets=[],dynamicsControls=[],nightControls=[],processorErrors=[],patcherChains=[],patcherParameters=[],patcherControls=[];
+  const effects=normalizeMasterEffects(Array.isArray(raw)?raw.map(e=>['delay2','delay3','delayBank','effectorTrans'].includes(e?.type)&&Number.isFinite(options.bpm)?{...e,bpm:options.bpm}:e):raw),nodes=[],bindings=[],detectors=[],transports=[],midiReceivers=[],controllerOutputs=[],resets=[],dynamicsControls=[],nightControls=[],processorErrors=[],patcherChains=[],patcherParameters=[],patcherControls=[];
   const memoryBudget=options.nightMemoryBudget||{used:0,limit:64*1024*1024};
-  let ownMemoryBytes=0,disposed=false;
+  let ownMemoryBytes=0,ownImpulseBytes=0,disposed=false;
   const dispose=()=>{
     if(disposed)return;disposed=true;
     for(const graph of patcherChains)graph.disconnect();
     memoryBudget.used-=ownMemoryBytes;ownMemoryBytes=0;
+    if(ownImpulseBytes){options.convolutionBudget.used-=ownImpulseBytes;ownImpulseBytes=0;}
     for(const node of nodes){node.port?.postMessage({type:'dispose'});node.disconnect();}
   };
   const reserveMemory=(effect,previous={bytes:0,windows:[]})=>{
+    if(effect.type==='convolver'&&options.convolutionBudget){
+      const budget=options.convolutionBudget,bytes=convolverMemoryBytes(effect,context.sampleRate);
+      if(budget.used+bytes>budget.limit)throw new Error('Импульсы Convolver превышают бюджет памяти микшера.');
+      budget.used+=bytes;ownImpulseBytes+=bytes;return {bytes,windows:[]};
+    }
     const windows=[...previous.windows],bytes=effect.type==='maximus'?Math.max(previous.bytes,maximusMemoryBytes(effect,context.sampleRate,windows)):effect.type==='patcherModulation'?patcherModulationMemoryBytes(effect,context.sampleRate):effect.type==='flangus'?flangusMemoryBytes(effect,context.sampleRate):Object.hasOwn(independentEffects,effect.type)?(independentEffects[effect.type].memory?.(effect,context.sampleRate)||0):extraEffectMemoryBytes(effect,context.sampleRate);
-    if(memoryBudget.used+bytes-previous.bytes>memoryBudget.limit)throw new Error('Р­С„С„РµРєС‚С‹ РїСЂРµРІС‹С€Р°СЋС‚ Р±СЋРґР¶РµС‚ РїР°РјСЏС‚Рё РјРёРєС€РµСЂР°. РЈРјРµРЅСЊС€РёС‚Рµ С‡РёСЃР»Рѕ FX РёР»Рё РѕРєРЅР° Maximus.');
+    if(memoryBudget.used+bytes-previous.bytes>memoryBudget.limit)throw new Error('Эффекты превышают бюджет памяти микшера. Уменьшите число FX или окна Maximus.');
     memoryBudget.used+=bytes-previous.bytes;ownMemoryBytes+=bytes-previous.bytes;return {bytes,windows};
   };
   const gain=value=>{const node=context.createGain();node.gain.value=value;nodes.push(node);return node;};
@@ -283,7 +293,11 @@ export function createEffectChain(context,raw,destination,options={}){
         effect.dynamicDelayControls=Object.keys(DELAY3_CONTROLS).filter(name=>options.targets?.has(key(name))||options.patcherDynamic===true);
         if(effect.dynamicDelayControls.some(name=>['diffusionAmount','diffusionSpread','rateReductionControl','bitReductionControl'].includes(name)))effect.dynamicColor=true;
       }
-      if(adapter.worklet!==false&&!hasDsp(context))throw new Error('Р­С„С„РµРєС‚ С‚СЂРµР±СѓРµС‚ AudioWorklet С‡РµСЂРµР· HTTPS РёР»Рё localhost.');
+      if(adapter.worklet!==false&&!hasDsp(context))throw new Error('Эффект требует AudioWorklet через HTTPS или localhost.');
+      if(effect.type==='delayBank'){
+        const slowest=480/(options.maxBufferSeconds||8);
+        effect.minBpm=Math.max(10,Math.min(effect.bpm,slowest)-.001);
+      }
       if(effect.type==='delay2'){
         const timeDynamic=options.patcherDynamic||options.targets?.has(key('delayBeats')),offsetDynamic=options.patcherDynamic||options.targets?.has(key('stereoOffset'));
         effect.capacitySeconds=Math.max(effect.delayBeats*60/effect.bpm+Math.abs(effect.stereoOffset),
@@ -299,15 +313,15 @@ export function createEffectChain(context,raw,destination,options={}){
       }
       controllerOutputs.push(...(stage.controllerOutputs||[]));
       for(const receiver of stage.midiReceivers||[])midiReceivers.push({...receiver,offsetSamples:before});
-      for(const transport of stage.transports||[]){const bpm=transport.parameters?.get('bpm');if(bpm)bpm.value=clip(finite(options.bpm,120),10,999);transport.vitalOffsetSamples=(transport.vitalOffsetSamples||0)+before;transports.push(transport);}
+      for(const transport of stage.transports||[]){const bpm=transport.parameters?.get('bpm');if(bpm)bpm.value=clip(finite(options.bpm,effect.type==='delayBank'?effect.bpm:120),10,999);transport.vitalOffsetSamples=(transport.vitalOffsetSamples||0)+before;transports.push(transport);}
       patcherChains.push(stage);processed.connect(stage.input);processed=stage.output;resets.push(()=>stage.resetState());
     }else if(effect.type==='flangus'){
-      if(!hasDsp(context))throw new Error('Flangus С‚СЂРµР±СѓРµС‚ AudioWorklet С‡РµСЂРµР· HTTPS РёР»Рё localhost.');
+      if(!hasDsp(context))throw new Error('Flangus требует AudioWorklet через HTTPS или localhost.');
       reserveMemory(effect);const flangus=createFlangus(context,effect,{dynamic:options.patcherDynamic});patcherChains.push(flangus);
       if(options.patcherDynamic)patcherParameters.push(...flangus.patcherParameters);
       processed.connect(flangus.input);processed=flangus.output;resets.push(()=>flangus.resetState());
     }else if(effect.type==='patcherModulation'){
-      if(!hasDsp(context))throw new Error('Patcher Chorus/Flanger С‚СЂРµР±СѓСЋС‚ AudioWorklet С‡РµСЂРµР· HTTPS РёР»Рё localhost.');
+      if(!hasDsp(context))throw new Error('Patcher Chorus/Flanger требуют AudioWorklet через HTTPS или localhost.');
       reserveMemory(effect);
       const modulation=createPatcherModulation(context,effect,{dynamic:options.patcherDynamic});patcherChains.push(modulation);
       if(options.patcherDynamic)patcherParameters.push(...modulation.patcherParameters);
@@ -329,7 +343,7 @@ export function createEffectChain(context,raw,destination,options={}){
       effect.runtime='waveshaper-interpolated-fallback';
       }
     }else if(NIGHT_FX_TYPES.has(effect.type)){
-      if(!hasDsp(context))throw new Error('Multiband, Overdrive Рё Reverb С‚СЂРµР±СѓСЋС‚ AudioWorklet С‡РµСЂРµР· HTTPS РёР»Рё localhost.');
+      if(!hasDsp(context))throw new Error('Multiband, Overdrive и Reverb требуют AudioWorklet через HTTPS или localhost.');
       const reservedMemory=reserveMemory(effect);
       const processor=new AudioWorkletNode(context,nightFxProcessorName(effect.type),{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{effect}});
       processor.port.onmessage=({data})=>{if(data?.type==='dsp-error')processorErrors.push({slot:effect.slot,type:effect.type,message:data.message});};
@@ -346,7 +360,7 @@ export function createEffectChain(context,raw,destination,options={}){
       // current project BPM immediately, including previously scheduled changes.
       if(effect.type==='reeverb2'||effect.type==='luxeVerb'){processor.parameters.get('bpm').value=clip(finite(options.bpm,120),10,999);processor.vitalOffsetSamples=before;transports.push(processor);}
     }else if(effect.type==='sidechainCompressor'||effect.type==='grossMotion'){
-      if(!hasDsp(context))throw new Error('Sidechain Рё Time/Volume FX С‚СЂРµР±СѓСЋС‚ AudioWorklet РІ СЃРѕРІСЂРµРјРµРЅРЅРѕРј Р±СЂР°СѓР·РµСЂРµ С‡РµСЂРµР· localhost РёР»Рё HTTPS.');
+      if(!hasDsp(context))throw new Error('Sidechain и Time/Volume FX требуют AudioWorklet в современном браузере через localhost или HTTPS.');
       const dynamics=effect.type==='sidechainCompressor',processor=new AudioWorkletNode(context,dynamics?'vital-sidechain-compressor':'vital-gross-motion',{
         numberOfInputs:dynamics?2:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:dynamics?{lookahead:effect.lookahead||0,detectorMode:effect.detectorMode}:{timeEnvelope:effect.timeEnvelope,volumeEnvelope:effect.volumeEnvelope,timeMix:effect.timeMix,volumeMix:effect.volumeMix,cycleBeats:4,bufferBeats:8,maxSeconds:options.maxBufferSeconds||8,
           attackMs:effect.attackMs,releaseMs:effect.releaseMs,clickReductionMs:effect.clickReductionMs}});
@@ -437,6 +451,8 @@ export function createEffectChain(context,raw,destination,options={}){
 
 export function effectLatencySamples(effect,rate){return effect.type==='patcher'?planPatcherGraph(preparePatcherControlledGraph(effect.graph,compilePatcherControls(effect.graph)),e=>effectChainLatency([e],rate)).latencySamples:Object.hasOwn(independentEffects,effect.type)?(independentEffects[effect.type].latency?.(effect,rate)||0):effect.type==='sidechainCompressor'?dynamicsLatencySamples(effect,rate):NIGHT_FX_TYPES.has(effect.type)?nightFxLatencySamples(effect,rate):0;}
 function effectTail(effect,insert,targets){
+  if(effect.type==='delayBank'&&(targets?.has(targetKey({scope:'tempo',parameter:'bpm'}))||
+    targets?.has(targetKey({scope:'effect',id:insert,slot:effect.slot,parameter:'feedbackLevel'}))))return 60;
   if(effect.type==='delay2'&&(['feedback','delayBeats','stereoOffset'].some(parameter=>targets?.has(targetKey({scope:'effect',id:insert,slot:effect.slot,parameter})))||targets?.has(targetKey({scope:'tempo',parameter:'bpm'}))))return 60;
   if(['fastLP','fruityFilter'].includes(effect.type)&&['cutoff','resonance'].some(parameter=>targets?.has(targetKey({scope:'effect',id:insert,slot:effect.slot,parameter}))))return 8;
   if(effect.type==='transientProcessor'&&targets?.has(targetKey({scope:'effect',id:insert,slot:effect.slot,parameter:'splitRaw'})))return Math.log(1e5)/(2*Math.PI*5);
