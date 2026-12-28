@@ -359,7 +359,7 @@ def channel(iid: int):
                 volume=0.65, pan=0, muted=False, solo=False, sourceType=None)
 
 
-def parse_project(data: bytes, filename='Imported.flp') -> dict:
+def parse_project(data: bytes, filename='Imported.flp', *, impulse_resolver=None) -> dict:
     header, events, chunks, scalar_profile = read_events(data, include_profile=True)
     file_type, channel_count, ppq = header
     if file_type not in (0, 16):
@@ -395,6 +395,8 @@ def parse_project(data: bytes, filename='Imported.flp') -> dict:
     def warn(message):
         if message not in warnings:
             warnings.append(message)
+
+    explicit_pattern_lengths = set()
 
     def get_pattern(iid):
         if iid not in patterns:
@@ -437,6 +439,7 @@ def parse_project(data: bytes, filename='Imported.flp') -> dict:
             get_pattern(current_pattern)['color'] = f'#{payload[0]:02x}{payload[1]:02x}{payload[2]:02x}'
         elif eid == 164 and pattern_seen and 0 < scalar < ppq*4096:
             get_pattern(current_pattern)['length'] = scalar
+            explicit_pattern_lengths.add(current_pattern)
         elif eid == 224:
             if not payload:
                 continue
@@ -454,7 +457,12 @@ def parse_project(data: bytes, filename='Imported.flp') -> dict:
             for at in range(0, len(payload), stride):
                 position, flags, rack, length, key, group = struct.unpack_from('<IHHIHH', payload, at)
                 pan, velocity = payload[at+stride-4:at+stride-2]
-                fine_pitch = payload[at+16] if stride == 24 else 120
+                # Legacy scores store two bytes at +12: key and fine pitch.
+                # 3.0.0 instead uses a 16-bit key with no fine pitch.
+                if stride == 20 and parts >= (3,3,3):
+                    key, fine_pitch = payload[at+12:at+14]
+                else:
+                    fine_pitch = payload[at+16] if stride == 24 else 120
                 if position > ppq*100_000 or key > 131 or rack > 4095 or velocity > 128 or pan > 128:
                     invalid_notes += 1
                     continue
@@ -535,7 +543,9 @@ def parse_project(data: bytes, filename='Imported.flp') -> dict:
         warn('Некорректный темп заменён на 120 BPM.')
     for pat in patterns.values():
         last = max((n['start']+n['length'] for n in pat['notes']), default=ppq*4)
-        pat['length'] = max(pat['length'], math.ceil(last/(ppq*4))*ppq*4)
+        # A nonzero event 164 declares the loop period, including short and odd-length patterns.
+        if pat['id'] not in explicit_pattern_lengths:
+            pat['length'] = max(pat['length'], math.ceil(last/(ppq*4))*ppq*4)
         pat['notes'].sort(key=lambda n:(n['start'],n['key']))
     if not patterns: get_pattern(1)
     if not channels: channels[0] = channel(0)
@@ -646,10 +656,10 @@ def parse_project(data: bytes, filename='Imported.flp') -> dict:
         warn(f'Пропущено неподдерживаемых/некорректных нот: {invalid_notes}.')
     if chunks: warn('Неизвестные блоки: '+', '.join(chunks))
 
-    mixer=parse_mixer_events(events,bpm=bpm)
-    mixer['controllerLinks']=parse_peak_controller_links(events,mixer)
-    if mixer['controllerLinks']:handled.update((227,230))
+    mixer=parse_mixer_events(events,bpm=bpm,impulse_resolver=impulse_resolver)
     automation=parse_automation(events,channels,patterns,mixer,ppq)
+    mixer['controllerLinks']=parse_peak_controller_links(events,mixer,ppq)
+    if mixer['controllerLinks']:handled.update((227,230))
     for message in automation['warnings']:warn(message)
     if automation['lanes']:handled.update((227,234))
     if automation['recordedLanes']:handled.add(223)

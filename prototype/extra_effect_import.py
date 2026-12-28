@@ -16,6 +16,21 @@ def decode_extra_effect(name, payload):
         return dict(type='bassBoost', bassFrequency=round(20+80*frequency/1024),
                     bassAmount=amount/1024, rawControls=[frequency, amount],
                     fidelity='controls-decoded-independent-low-bass-filter')
+    if name == 'Frequency Shifter':
+        # v4: ten knobs, flags and a side-input selector. This profile uses
+        # the internal oscillator and the two free-running frequency ranges.
+        if len(payload)!=52:return None
+        version,mix,mode,freq,stereo,left,right,feedback,width,span,phase,flags,side=struct.unpack('<13i',payload)
+        if (version!=4 or mode!=0 or span not in (0,1) or flags or side
+                or not -70000<=freq<=70000 or (stereo,left,right,width,phase)!=(0,10000,10000,10000,5000)
+                or not 0<=mix<=10000 or not 0<=feedback<=10000):return None
+        return dict(type='frequencyShifter',shiftPosition=freq/70000,shiftRange=span,
+                    shiftMix=mix/10000,shiftFeedback=1.005*(feedback/5000-1),
+                    rawControls=list(struct.unpack_from('<10i',payload,4)),
+                    implementationStatus='partial',approximate=True,
+                    fidelity='independent-quadrature-frequency-shift',
+                    limitations=['Independent all-pass quadrature network and feedback smoothing.',
+                                 'Free-running HQ profile only. No tempo sync, ring modulation or external input.'])
     if name == 'Frequency Splitter':
         if len(payload) != 113 or struct.unpack_from('<I', payload)[0] != 4:
             return None
@@ -39,7 +54,7 @@ def decode_extra_effect(name, payload):
                     sourceLinearPhase=bool(p[4]), rawControls=p, extraStateHex=payload[60:].hex(),
                     implementationStatus='partial',
                     limitations=['Independent complementary IIR main output; native slope/phase response differs.',
-                                 'Per-band external sends are retained but not routed; saved main mutes are executed.'],
+                                 'Patcher can route per-band sends. Standalone mixer sends are not reproduced.'],
                     fidelity='saved-main-levels-independent-crossover')
     if name == 'LuxeVerb':
         if len(payload) < 4:

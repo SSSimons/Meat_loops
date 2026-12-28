@@ -6,7 +6,7 @@ the independent Web Audio filters are approximations of proprietary EQ DSP.
 import base64
 import math
 import struct
-from classic_effect_import import decode_balance, decode_delay2, decode_effector_trans, decode_fast_dist, decode_filter
+from classic_effect_import import decode_balance, decode_delay2, decode_effector, decode_fast_dist, decode_filter
 from transient_import import decode_transient
 from multiband_import import decode_multiband
 from motion_import import decode_motion
@@ -80,7 +80,7 @@ def _decode_legacy_eq(payload):
                 limitations=['Independent biquads; shelf bandwidth and native PCM response differ.'])
 
 
-def decode_effect(name, payload, offset=0, bpm=120, _depth=0):
+def decode_effect(name, payload, offset=0, bpm=120, _depth=0, *, impulse_resolver=None):
     result = dict(name=name, type='unsupported', enabled=True, wet=1,
                   sourceOffset=offset, approximate=True,
                   rawState=base64.b64encode(payload).decode('ascii'),
@@ -111,7 +111,7 @@ def decode_effect(name, payload, offset=0, bpm=120, _depth=0):
         if decoded:result.update(decoded)
         else:result['decodeWarning']='Unsupported Fast Dist controls/profile; original state retained.'
     elif name == 'Effector':
-        decoded=decode_effector_trans(payload,bpm)
+        decoded=decode_effector(payload,bpm)
         if decoded:result.update(decoded)
         else:result['decodeWarning']='Unsupported Effector mode/modulation/gain profile; original state retained.'
     elif name == 'Fruity Delay Bank':
@@ -124,12 +124,12 @@ def decode_effect(name, payload, offset=0, bpm=120, _depth=0):
         else:result['decodeWarning']='Unsupported saved utility/delay profile; original state retained.'
     elif name == 'Patcher':
         try:
-            result.update(decode_patcher(payload, lambda n,p,o,d: decode_effect(n,p,o,bpm,d), offset, _depth))
+            result.update(decode_patcher(payload, lambda n,p,o,d: decode_effect(n,p,o,bpm,d,impulse_resolver=impulse_resolver), offset, _depth))
         except (ValueError, struct.error, UnicodeError) as error:
             result['decodeWarning'] = str(error)
     elif name in ('Fruity Compressor','Fruity Delay 3','Fruity Phaser','Fruity WaveShaper','Fruity Convolver','Hyper Chorus','Vintage Phaser','Vintage Chorus','Distructor','Fruity Fast LP','Pitch Shifter','Fruity Peak Controller'):
         decoder={'Fruity Compressor':decode_fruity_compressor,'Fruity Delay 3':decode_delay3,
-                 'Fruity WaveShaper':decode_waveshaper,'Fruity Convolver':decode_convolver,
+                 'Fruity WaveShaper':decode_waveshaper,'Fruity Convolver':lambda data:decode_convolver(data,impulse_resolver),
                  'Fruity Phaser':decode_fruity_phaser,'Hyper Chorus':decode_hyperchorus,'Vintage Phaser':decode_vintage_phaser,
                  'Vintage Chorus':decode_vintage_chorus,'Distructor':decode_distructor,'Fruity Fast LP':decode_fastlp,'Pitch Shifter':decode_pitch_shifter,'Fruity Peak Controller':decode_peak_controller}[name]
         decoded=decoder(payload)
@@ -160,7 +160,7 @@ def decode_effect(name, payload, offset=0, bpm=120, _depth=0):
     elif name in ('Fruity PanOMatic','Fruity Stereo Shaper','Fruity Stereo Enhancer'):
         decoded=decode_patcher_effect(name,payload)
         if decoded is None and name=='Fruity PanOMatic':decoded=decode_panomatic(payload)
-        if decoded is None and name=='Fruity Stereo Shaper':decoded=decode_stereo_shaper(payload)
+        if decoded is None and name=='Fruity Stereo Shaper':decoded=decode_stereo_shaper(payload,patcher=_depth>0)
         if decoded is None and name=='Fruity Stereo Enhancer':decoded=decode_stereo_enhancer(payload)
         if decoded:result.update(decoded)
         else:result['decodeWarning']='Unsupported Patcher utility profile; original state retained.'
@@ -168,7 +168,7 @@ def decode_effect(name, payload, offset=0, bpm=120, _depth=0):
         decoded=decode_spreader(payload)
         if decoded:result.update(decoded)
         else:result['decodeWarning']='Unsupported Spreader profile; original state retained.'
-    elif name in ('Fruity Bass Boost','Frequency Splitter','LuxeVerb'):
+    elif name in ('Fruity Bass Boost','Frequency Splitter','Frequency Shifter','LuxeVerb'):
         decoded=decode_extra_effect(name,payload)
         if decoded:result.update(decoded)
         else:result['decodeWarning']='Unsupported saved profile; original state retained.'
@@ -263,7 +263,7 @@ def decode_effect(name, payload, offset=0, bpm=120, _depth=0):
     return result
 
 
-def parse_mixer_events(events,bpm=120):
+def parse_mixer_events(events,bpm=120,*,impulse_resolver=None):
     inserts = []
     warnings = []
     pending = None
@@ -300,7 +300,7 @@ def parse_mixer_events(events,bpm=120):
         elif event == 98 and current is not None and len(payload) == 2:
             slot = int.from_bytes(payload, 'little')
             if pending is not None and pending['data'] is not None:
-                effect = decode_effect(pending['name'], pending['data'], pending['dataOffset'],bpm)
+                effect = decode_effect(pending['name'], pending['data'], pending['dataOffset'],bpm,impulse_resolver=impulse_resolver)
                 effect['slot'] = slot
                 effect['pluginEventOffset'] = pending['offset']
                 current['effects'].append(effect)
@@ -378,6 +378,19 @@ def parse_mixer_events(events,bpm=120):
         for effect in insert['effects']:
             if effect.get('implementationStatus')=='partial':
                 warnings.append(effect['name']+': independent partial DSP; see FX limitations.')
+            if effect['type']=='patcher':
+                # The upper bytes of an external audio port select an incoming
+                # mixer route, not a local Patcher node or an absolute insert.
+                for node in effect['graph']['nodes']:
+                    ordinal=node.get('detectorOrdinal')
+                    if ordinal is None:continue
+                    incoming=sorted(i['id'] for i in inserts if any(r['to']==insert['id'] for r in i['routes']))
+                    if not 1<=ordinal<=len(incoming):
+                        effect['type']='unsupported'
+                        effect['decodeWarning']='Patcher detector source could not be resolved.'
+                        warnings.append(effect['decodeWarning'])
+                        break
+                    node['effect']['sidechainFrom']=incoming[ordinal-1]
             if effect['type']=='sidechainCompressor':
                 incoming=sorted(i['id'] for i in inserts if any(r['to']==insert['id'] for r in i['routes']))
                 ordinal=effect['sidechainOrdinal'];effect['sidechainFrom']=incoming[ordinal-1] if 0<ordinal<=len(incoming) else None

@@ -3,6 +3,7 @@ import {NIGHT_FX_TYPES,nightFxParameters} from './night-fx-model.js';
 import {compilePatcherControls} from './patcher-control-graph.js';
 import {DELAY2_FIELDS} from './classic-fx-controls.js';
 import {BANK_LEVELS} from './delay-bank-dsp.js';
+import {XY_TYPES,XY_CONTROLS} from './effector-dsp.js';
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function automationChoices(project){
   const rows=[];
@@ -13,6 +14,10 @@ export function automationChoices(project){
     for(const r of i.routes||[])rows.push({target:{scope:'send',id:i.id,to:r.to,parameter:'amount'},label:`Send ${i.id} → ${r.to}`});
     for(const [n,e] of (i.effects||[]).entries())if(e.type!=='unsupported'){
       const slot=e.slot??n;
+      if(XY_TYPES.includes(e.type))for(const parameter of Object.keys(XY_CONTROLS)){
+        rows.push({target:{scope:'effect',id:i.id,slot,parameter},
+          label:`Insert ${i.id} · Slot ${slot+1} · Effector ${e.type.slice(8)} · ${parameter.toUpperCase()}`});
+      }
       for(const parameter of ['wet','enabled'])rows.push({target:{scope:'effect',id:i.id,slot,parameter},label:`Insert ${i.id} · Slot ${slot+1} · ${e.name||e.type} · ${parameter}`});
       if(NIGHT_FX_TYPES.has(e.type))for(const parameter of nightFxParameters(e.type))rows.push({target:{scope:'effect',id:i.id,slot,parameter},label:`Insert ${i.id} · Slot ${slot+1} · ${e.name||e.type} · ${parameter}`});
       for(const parameter of e.type==='delayBank'?BANK_LEVELS:e.type==='delay2'?DELAY2_FIELDS:e.type==='patcherGain'&&(e.sourcePlugin||e.name)==='Fruity Balance'?['volume']:[])rows.push({target:{scope:'effect',id:i.id,slot,parameter},label:`Insert ${i.id} · Slot ${slot+1} · ${e.name||e.type} · ${parameter}`});

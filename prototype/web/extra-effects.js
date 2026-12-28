@@ -6,6 +6,7 @@ export const EXTRA_FX_CONTROLS={
   harmorChorus:{chorusOrder:['Voices per side',1,2,1],chorusDelay:['Delay',0,1,.001],chorusRate:['Rate',0,1,.001],
     chorusDepth:['Depth',0,1,.001],chorusPhase:['Phase',0,1,.001],chorusSpread:['Spread',0,1,.001],chorusMix:['Mix',-1,1,.001]},
   bassBoost:{bassFrequency:['Bass frequency · Hz',20,100,1],bassAmount:['Bass amount',0,1,.001]},
+  frequencyShifter:{shiftMix:['Internal mix',0,1,.001],shiftPosition:['Frequency',-1,1,.00001],shiftRange:['Range',0,1,1],shiftFeedback:['Feedback',-1.005,1.005,.001]},
   frequencySplitter:{splitLowHz:['Low crossover · Hz',30,16000,1],splitHighHz:['High crossover · Hz',30,16000,1],splitBands:['Bands',2,3,1],splitLowOrder:['Low filter order · ×6 dB',1,16,1],splitHighOrder:['High filter order · ×6 dB',1,16,1],splitLowDb:['Low main · dB (−18 = mute)',-18,18,.1],splitMidDb:['Mid main · dB (−18 = mute)',-18,18,.1],splitHighDb:['High main · dB (−18 = mute)',-18,18,.1]},
   luxeVerb:{luxeInput:['Input wet gain',0,12,.01],luxeDry:['Dry level',0,12,.01],luxeWet:['Wet level',0,12,.01],luxeReverb:['Reverb enabled',0,1,1],
     luxeDecay:['Decay · s',.25,20,.01],luxePredelay:['Predelay · s',0,.5,.001],luxeSize:['Size',.01,1,.01],luxeBrightness:['Brightness',0,1,.01],luxeCharacter:['Character',0,1,.01],luxeDiffusion:['Diffusion',0,1,.01],
@@ -20,7 +21,7 @@ export const EXTRA_FX_CONTROLS={
     luxePredelaySync:['Predelay tempo sync',0,1,1],luxePredelayBeats:['Predelay · beats',0,16,.001],luxeFeedbackSync:['Feedback tempo sync',0,1,1],luxeFeedbackBeats:['Feedback delay · beats',0,16,.001]},
 };
 EXTRA_FX_CONTROLS.luxeVerb.luxeHighQuality=['HQ interpolation',0,1,1];
-const DEFAULTS={bassFrequency:60,bassAmount:.75,splitLowHz:200,splitHighHz:3000,splitBands:3,splitLowOrder:4,splitHighOrder:4,splitLowDb:0,splitMidDb:0,splitHighDb:0,
+const DEFAULTS={shiftMix:1,shiftPosition:0,shiftRange:0,shiftFeedback:0,bassFrequency:60,bassAmount:.75,splitLowHz:200,splitHighHz:3000,splitBands:3,splitLowOrder:4,splitHighOrder:4,splitLowDb:0,splitMidDb:0,splitHighDb:0,
   chorusOrder:2,chorusDelay:.3,chorusRate:.5,chorusDepth:.5,chorusPhase:.5,chorusSpread:.5,chorusMix:0,
   luxeInput:1,luxeDry:1,luxeWet:.3,luxeReverb:1,luxeDecay:2,luxePredelay:0,luxeSize:.5,luxeBrightness:.65,luxeCharacter:.3,luxeDiffusion:.75,luxeModulation:.1,luxeModRate:.47,
   luxeLowCut:20,luxeHighCut:12991,luxePeakHz:3000,luxePeakDb:0,luxePeakQ:.884,luxeWidth:1.25,
@@ -33,7 +34,7 @@ for(const band of ['Low','Mid','High']){
 export function normalizeExtraEffect(effect){
   const result={...effect};
   for(const [key,[,min,max,step]] of Object.entries(EXTRA_FX_CONTROLS[effect.type]||{})){
-    result[key]=bound(effect[key],min,max,DEFAULTS[key]);if(step===1&&['chorusOrder','splitBands','splitLowOrder','splitHighOrder','luxeReverb','luxeFreeze','luxeFeedbackEnabled','luxeEnvMode','luxeEnvSidechain','luxePredelaySync','luxeFeedbackSync','luxeHighQuality'].includes(key))result[key]=Math.round(result[key]);
+    result[key]=bound(effect[key],min,max,DEFAULTS[key]);if(step===1&&['shiftRange','chorusOrder','splitBands','splitLowOrder','splitHighOrder','luxeReverb','luxeFreeze','luxeFeedbackEnabled','luxeEnvMode','luxeEnvSidechain','luxePredelaySync','luxeFeedbackSync','luxeHighQuality'].includes(key))result[key]=Math.round(result[key]);
   }
   return result;
 }
@@ -41,6 +42,7 @@ export const HARMOR_CHORUS_MAX_DELAY=.18;
 const chorusRingSize=rate=>Math.ceil(HARMOR_CHORUS_MAX_DELAY*rate)+3;
 export function extraEffectMemoryBytes(effect,sr){
   if(effect.type==='harmorChorus')return chorusRingSize(sr)*8+512;
+  if(effect.type==='frequencyShifter')return 1024;
   if(effect.type!=='luxeVerb')return effect.type==='frequencySplitter'?4096:effect.type==='bassBoost'?256:0;
   const inputSamples=Math.ceil(sr*2)+Math.ceil(sr*.13)+Math.ceil(sr*.0037)+Math.ceil(sr*.0113)+6;
   return (2*inputSamples+8*(Math.ceil(sr*.15)+4)+2*(Math.ceil(sr*2.15)+4))*4+4096;
@@ -182,8 +184,79 @@ class LowCascade{
   at(x,ch){for(let i=0;i<this.count;i++)x=this.filters[i].at(x,ch);return this.order%2?this.first.at(x,ch):x;}
   reset(){this.filters.forEach(f=>f.reset());this.first.reset();}
 }
+// Staggered first-order all-pass sections approximate an analytic pair.
+// The lower-frequency branch lags the other by a quarter turn in the passband.
+export function frequencyShiftHz(position,range){
+  return position===0?0:Math.sign(position)*.1*Math.exp(Math.abs(position)*Math.log(range===1?2000:200000));
+}
+export class FrequencyShiftKernel{
+  constructor(effect,sampleRate){
+    this.sr=sampleRate;
+    this.a=new Float64Array(28);
+    this.state=new Float64Array(56);
+    for(let i=0;i<28;i++){
+      const tangent=2**(i-18);
+      this.a[i]=(tangent-1)/(tangent+1);
+    }
+    this.out=new Float64Array(2);
+    this.loop=new Float64Array(2);
+    this.hp=new Biquad();
+    this.lp=new Biquad();
+    this.hp.set('highpass',20,.5,0,sampleRate);
+    this.lp.set('lowpass',Math.min(sampleRate*.47,20000),.5,0,sampleRate);
+    this.smooth=-Math.expm1(-200/sampleRate);
+    this.glide=-Math.expm1(-10/sampleRate);
+    this.setParams(effect);this.reset();
+  }
+  setParams(effect){
+    this.p=normalizeExtraEffect(effect);
+    if(this.position!==undefined)this.updateRate();
+  }
+  reset(){
+    this.state.fill(0);this.out.fill(0);this.loop.fill(0);
+    this.hp.reset();this.lp.reset();this.phase=0;
+    this.mix=this.p.shiftMix;this.feedback=this.p.shiftFeedback;this.position=this.p.shiftPosition;
+    this.updateRate();
+  }
+  updateRate(){
+    const pos=this.position;
+    this.hz=frequencyShiftHz(pos,this.p.shiftRange);
+    this.step=2*Math.PI*this.hz/this.sr;
+  }
+  process(l,r){
+    const p=this.p;
+    this.mix+=this.smooth*(p.shiftMix-this.mix);
+    this.feedback+=this.smooth*(p.shiftFeedback-this.feedback);
+    if(this.position!==p.shiftPosition){
+      const diff=p.shiftPosition-this.position;
+      this.position=Math.abs(diff)<.0002?p.shiftPosition:this.position+diff*this.glide;
+      this.updateRate();
+    }
+    const cos=Math.cos(this.phase),sin=Math.sin(this.phase);
+    this.phase+=this.step;
+    if(Math.abs(this.phase)>2*Math.PI)this.phase%=2*Math.PI;
+    const wet=Math.min(1,this.mix*2),dry=Math.min(1,2-2*this.mix);
+    for(let c=0;c<2;c++){
+      const input=c?r:l,base=c*28;
+      const x=input+Math.tanh(this.feedback*this.loop[c]);
+      let q=this.lp.at(this.hp.at(x,c),c),real=q;
+      for(let j=0;j<28;j+=2){
+        const index=base+j,a=this.a[j],b=this.a[j+1];
+        const nextQ=a*q+this.state[index],nextR=b*real+this.state[index+1];
+        this.state[index]=q-a*nextQ;this.state[index+1]=real-b*nextR;
+        q=nextQ;real=nextR;
+      }
+      const shifted=real*cos-q*sin;
+      this.loop[c]=shifted;
+      this.out[c]=input*dry+shifted*wet;
+    }
+    return this.out;
+  }
+}
+
 export class ExtraEffectKernel{
   constructor(effect,sampleRate=48000){
+    if(effect.type==='frequencyShifter')return new FrequencyShiftKernel(effect,sampleRate);
     this.sr=sampleRate;this.type=effect.type;this.out=new Float64Array(2);this.low=new Biquad();this.high=new Biquad();this.peak=new Biquad();
     if(this.type==='frequencySplitter'){this.low=new LowCascade();this.high=new LowCascade();}
     if(this.type==='luxeVerb'){

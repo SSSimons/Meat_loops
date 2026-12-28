@@ -29,7 +29,7 @@ export function normalizeReverb(p={}){
   return {type:'reeverb2',decay:clamp(p.decay,.05,20,1.5),predelay:clamp(p.predelay,0,2,0),size:clamp(p.size,0,1,.5),
     diffusion:clamp(p.diffusion,0,1,.75),damping:clamp(p.damping,0,22000,6000),lowCut:clamp(p.lowCut,0,20000,0),
     highCut:clamp(p.highCut,0,22000,18000),dry:clamp(p.dry,0,12,1),early:clamp(p.early,0,12,.25),wetLevel:clamp(p.wetLevel,0,12,.3),
-    stereo:clamp(p.stereo,-1,1,0),bassMultiplier:clamp(p.bassMultiplier,.2,2,1),bassCrossover:clamp(p.bassCrossover,20,20000,500),
+    stereo:clamp(p.stereo,-1,1,0),bassMultiplier:clamp(p.bassMultiplier,.2,3,1),bassCrossover:clamp(p.bassCrossover,20,20000,500),
     modulation:clamp(p.modulation,0,1,0),modSpeed:clamp(p.modSpeed,0,1,.3),side:p.side===true||p.side===1,
     highQuality:p.highQuality===true||p.highQuality===1};
 }
@@ -44,7 +44,7 @@ export function reverbModulationControls(p={}){
 export function reverbStereoSideGain(separation=0){
   const s=clamp(separation,-1,1,0);return s<=0?1-s:1-(Math.pow(5,s)-1)/4;
 }
-export function reverbTailSeconds(p){p=normalizeReverb(p);return Math.min(42,p.predelay+p.decay*Math.max(1,p.bassMultiplier)+.2);}
+export function reverbTailSeconds(p){p=normalizeReverb(p);return Math.min(60,p.predelay+p.decay*Math.max(1,p.bassMultiplier)+.2);}
 const BASE=[.0297,.0371,.0411,.0437,.0531,.0617,.0719,.0833];
 const EARLY=[.0071,.0113,.0179,.0233,.0311,.0419];
 const SIN=Float64Array.from({length:8},(_,i)=>Math.sin(i*Math.PI/4));

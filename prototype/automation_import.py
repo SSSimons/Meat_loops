@@ -39,10 +39,16 @@ def target_for(tag, channels, mixer):
                 return dict(**common, parameter='enabled' if parameter == 0x1f00 else 'wet')
             if effect['type']=='patcherGain' and effect.get('name')=='Fruity Balance' and parameter==0x8001:
                 return dict(**common,parameter='volume')
+            if effect['type']=='reeverb2' and effect.get('name')=='Fruity Reeverb' and parameter in (0x8008,0x8009):
+                return dict(**common,parameter='dry' if parameter==0x8008 else 'wetLevel')
+            if effect['type']=='frequencyShifter' and parameter in (0x8000,0x8002,0x8006):
+                return dict(**common,parameter={0x8000:'shiftMix',0x8002:'shiftPosition',0x8006:'shiftFeedback'}[parameter])
             if effect['type']=='delay2' and 0x8000<=parameter<=0x8007:
                 return dict(**common,parameter=['inputPan','inputGain','dryGain','feedback','delayBeats','stereoOffset','delayMode','cutoff'][parameter-0x8000])
             if effect['type']=='delayBank' and 0x8000<=parameter<=0x8003:
                 return dict(**common,parameter=('dryLevel','wetLevel','inputLevel','feedbackLevel')[parameter-0x8000])
+            if effect['type'] in ('effectorCrusher','effectorReverb','effectorVowel') and 0x8002<=parameter<=0x8004:
+                return dict(**common,parameter=('mix','x','y')[parameter-0x8002])
             if effect['type']=='delay3':
                 field={0:'inputGain',7:'spread',11:'diffusionAmount',12:'diffusionSpread',14:'feedback',16:'cutoffControl',17:'resonance',18:'distortion',21:'rateReductionControl',22:'bitReductionControl',23:'wetGain',24:'tone',25:'dryGain'}.get(parameter-0x8000)
                 if field:return dict(**common,parameter=field)

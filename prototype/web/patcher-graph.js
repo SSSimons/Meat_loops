@@ -37,6 +37,30 @@ export function normalizePatcherGraph(raw,normalizeEffect=effect=>({...effect}))
   }catch(error){return {valid:false,graph:null,diagnostics:[problem('invalid-graph',error.message)]};}
 }
 
+// A Patcher route addresses a particular output bus. Derive a parallel
+// zero-latency snapshot for each used send, sharing it between destinations.
+export function patcherAuxEffect(effect,bus){
+  if(!Number.isInteger(bus)||bus<1||bus>999||!effect||effect.dynamicControls||effect.enabled===false||(effect.wet??1)!==1)return null;
+  if(effect.type==='frequencySplitter'){
+    const sends=effect.sourceSendIndices,raw=effect.rawControls,mask=effect.sourceSendMuteMask;
+    if(!Array.isArray(sends)||sends.length!==3||!sends.includes(bus)||!Array.isArray(raw)||
+       !Number.isInteger(mask)||mask<0||mask>7)return null;
+    const projected={...effect};
+    for(const [i,band] of ['Low','Mid','High'].entries()){
+      if(!Number.isInteger(raw[8+i])||Math.abs(raw[8+i])>1800)return null;
+      projected['split'+band+'Mute']=Number(sends[i]!==bus||!!(mask&(1<<i)));
+      projected['split'+band+'Db']=raw[8+i]/100;
+    }
+    return projected;
+  }
+  if(effect.type==='stereoShaper'&&effect.differenceBus===bus&&!effect.delaySeconds&&!effect.phaseHz){
+    if(!Array.isArray(effect.matrix)||effect.matrix.length!==4||!effect.matrix.every(x=>Number.isFinite(x)&&Math.abs(x)<=4))return null;
+    const [a,b,c,d]=effect.matrix;
+    return {type:'stereoMatrix',enabled:true,wet:1,matrix:[1-a,-b,-c,1-d]};
+  }
+  return null;
+}
+
 export function planPatcherGraph(raw,latencyOf=()=>0){
   // Validate even when callers load edited JSON rather than the FLP importer.
   const normalized=normalizePatcherGraph(raw),diagnostics=[...normalized.diagnostics];
@@ -67,7 +91,8 @@ export function planPatcherGraph(raw,latencyOf=()=>0){
     diagnostics.push(problem('no-audio-path','Patcher has no input-to-output audio path.'));return unavailable();
   }
   const routes=graph.audioRoutes.filter(route=>route.gain!==0&&!silentNodes.has(route.from)&&active.has(route.from)&&active.has(route.to));
-  for(const route of routes)if(route.fromIndex!==0||route.toIndex!==0){diagnostics.push(problem('audio-port-index','Additional Patcher audio output/input buses are unsupported.'));return unavailable();}
+  const byId=new Map(graph.nodes.map(n=>[n.id,n]));
+  for(const route of routes)if(route.toIndex!==0||(route.fromIndex!==0&&!patcherAuxEffect(byId.get(route.from)?.effect,route.fromIndex))){diagnostics.push(problem('audio-port-index','Additional Patcher audio output/input buses are unsupported.'));return unavailable();}
   const activeNodes=graph.nodes.filter(node=>active.has(node.id));
   for(const node of activeNodes)if(!node.effect||node.effect.type==='unsupported'||node.effect.type==='patcher'&&node.effect.snapshotExecutable===false)diagnostics.push(problem('unsupported-node',`Unsupported active Patcher processor: ${node.plugin||node.effect?.name||node.id}.`,node.id));
   if(diagnostics.some(d=>d.code==='unsupported-node'))return unavailable();
@@ -97,7 +122,7 @@ export function preparePatcherControlledGraph(graph,program){
 
 export function createPatcherGraph(context,graph,{createChain,latencyOf=()=>0,chainOptions={},controlProgram=null,macroKey=m=>m.key}={}){
   let controlled=preparePatcherControlledGraph(graph,controlProgram),plan=planPatcherGraph(controlled,latencyOf),dynamic=!!controlProgram?.macros?.length;
-  const extraDiagnostics=[];
+  const extraDiagnostics=[],detectors=[];
   if(dynamic&&!plan.executable){extraDiagnostics.push(problem('dynamic-topology','Dynamic controls require unsupported audio paths; saved snapshot retained.'));dynamic=false;controlled=graph;plan=planPatcherGraph(graph,latencyOf);}
   const nodes=[],chains=[],delayLinks=[],bindings=[],diagnostics=[...plan.diagnostics.filter(d=>!(dynamic&&d.code==='static-controls')),...extraDiagnostics,...(controlProgram?.diagnostics||[])];
   const gain=value=>{const node=context.createGain();node.gain.value=value;nodes.push(node);return node;};
@@ -118,12 +143,30 @@ export function createPatcherGraph(context,graph,{createChain,latencyOf=()=>0,ch
       for(const id of plan.order){
         const node=plan.activeNodes.find(node=>node.id===id);if(!node)continue;
         // Snapshot bindings must not reuse the enclosing insert/slot addresses.
-        const chain=createChain(context,[node.effect],null,{...chainOptions,targets:new Set(),patcherDynamic:dynamic&&node.effect.dynamicControls,
+        const buses=new Set(plan.routes.filter(r=>r.from===id).map(r=>r.fromIndex));
+        // When only auxiliary sends are routed, skip the silent main processor.
+        const first=buses.has(0)?0:buses.values().next().value;
+        const primary=first?patcherAuxEffect(node.effect,first):node.effect;
+        const chain=createChain(context,[primary],null,{...chainOptions,targets:new Set(),patcherDynamic:dynamic&&node.effect.dynamicControls,
           patcherDynamicParameters:controlProgram?.parameterDependencies?.get(node.id),patcherFixedMix:true});chains.push(chain);
         if(!chain.input||!chain.output||chain.latencySamples!==(plan.output.get(id)-plan.arrival.get(id)))throw new Error('Nested Patcher processor latency does not match its plan.');
-        if(chain.detectors?.length)throw new Error('Nested external Patcher sidechain buses are unsupported.');
+        for(const detector of chain.detectors||[]){
+          detectors.push({...detector,offsetSamples:plan.arrival.get(id)+(detector.offsetSamples||0)});
+        }
+        const outputs=new Map([[first,chain.output]]);
+        let entry=chain.input;
+        if(buses.size>1){
+          entry=gain(1);entry.connect(chain.input);
+          for(const bus of buses)if(bus!==first){
+            const aux=createChain(context,[patcherAuxEffect(node.effect,bus)],null,
+              {...chainOptions,targets:new Set(),patcherDynamic:false,patcherFixedMix:true});
+            chains.push(aux);
+            if(aux.latencySamples!==chain.latencySamples)throw new Error('Patcher send latency mismatch.');
+            entry.connect(aux.input);outputs.set(bus,aux.output);
+          }
+        }
         for(const transport of chain.transports||[])transport.vitalOffsetSamples=(transport.vitalOffsetSamples||0)+plan.arrival.get(id);
-        endpoints.set(id,chain);
+        endpoints.set(id,{input:entry,output:chain.output,outputs});
         if(dynamic&&node.effect.dynamicControls){
           for(const parameter of chain.patcherParameters||[]){
           const fields=controlProgram.parameterDependencies?.get(node.id);
@@ -140,7 +183,8 @@ export function createPatcherGraph(context,graph,{createChain,latencyOf=()=>0,ch
         }
       }
       for(const route of plan.routes){
-        const source=endpoints.get(route.from).output,target=endpoints.get(route.to).input;
+        const origin=endpoints.get(route.from);
+        const source=route.fromIndex?origin.outputs.get(route.fromIndex):origin.output,target=endpoints.get(route.to).input;
         const level=route.gain===1?source:gain(route.gain);
         if(level!==source)source.connect(level);
         if(route.delaySamples){
@@ -157,7 +201,7 @@ export function createPatcherGraph(context,graph,{createChain,latencyOf=()=>0,ch
   }catch(error){
     cleanup();throw error;
   }
-  return {input,output,nodes,effects:[],bindings,detectors:[],plan,diagnostics,dynamic,latencySamples:plan.latencySamples,
+  return {input,output,nodes,effects:[],bindings,detectors,plan,diagnostics,dynamic,latencySamples:plan.latencySamples,
     transports:chains.flatMap(chain=>chain.transports||[]),
     get processorErrors(){return chains.flatMap(chain=>chain.processorErrors||[]);},
     updateControls(program,owned=new Set()){

@@ -2,7 +2,7 @@ import {sampleReferences} from './sampler.js';
 // Only rebind to files already in this visitor's own/shared library.
 export async function recoverProjectSamples(project,{fetcher=globalThis.fetch,isCurrent=()=>true,ids=null}={}){
   const sources=sampleReferences(project),used=new Set((project.channels||[]).map(c=>c.id));let spare=65535;
-  const requests=sources.filter(({owner,sample:c})=>!c.sampleData&&
+  const requests=sources.filter(({owner,sample:c})=>!c.sampleData&&!c.sample?.manualOnly&&
     (ids?ids.has(owner.id):!c.sample?.url)&&(c.samplePath||c.sample?.name)).map(row=>{
       if(row.sample===row.owner)return {...row,id:row.owner.id};
       while(used.has(spare))spare--;const id=spare--;used.add(id);return {...row,id};
@@ -30,4 +30,30 @@ export async function recoverProjectSamples(project,{fetcher=globalThis.fetch,is
     }
     return resolved;
   }catch{return 0;}
+}
+
+// Prepare one undoable change. No partial edits on a bad file or cancelled picker.
+export async function planRelink(project,files,read,maxBytes=40*1024*1024){
+  const key=name=>String(name).split(/[\\/]/).at(-1).normalize('NFC').toLowerCase();
+  const candidates=new Map(),data=new Map(),matches=[];
+  for(const file of files){
+    const name=key(file.name);
+    candidates.set(name,candidates.has(name)?null:file);
+  }
+  let remaining=maxBytes;
+  for(const {sample} of sampleReferences(project)){
+    if(sample.sampleData){
+      const encoded=sample.sampleData.split(',')[1];
+      remaining-=encoded.length*3/4-(encoded.endsWith('==')?2:encoded.endsWith('=')?1:0);
+      continue;
+    }
+    if(sample.sample?.url)continue;
+    const file=candidates.get(key(sample.sample?.name||sample.samplePath||''));
+    if(!file)continue;
+    remaining-=file.size;
+    matches.push({sample,file});
+  }
+  if(remaining<0)throw new Error('Переносимый проект ограничен 40 МБ аудио.');
+  for(const {file} of matches)if(!data.has(file))data.set(file,await read(file));
+  return matches.map(({sample,file})=>({sample,filename:file.name,src:data.get(file)}));
 }

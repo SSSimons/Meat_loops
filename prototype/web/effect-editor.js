@@ -1,3 +1,4 @@
+import {frequencyShiftHz} from './extra-effects.js';
 import {renderEffectPicker} from './effect-picker.js';
 import {addCatalogEffect,moveEffect} from './effect-catalog.js';
 import {drawEq} from './eq-plot.js';
@@ -32,9 +33,11 @@ export function renderEffectEditor(root,mixer,{snapshot,changed,liveChanged=chan
   for(const insert of [selected]){
     for(const [index,effect] of (insert.effects||[]).entries()){
       const root=node('details');root.className='fx-slot';root.open=effect.slot===expandedSlot;panel.append(root);
-      const name=effect.sourcePlugin||effect.name||effect.type;
+      const source=effect.sourcePlugin||effect.name||effect.type;
+      const name=source==='Effector'&&effect.type.startsWith('effector')?
+        'Effector · '+(effect.type==='effectorTrans'?'TRANS':effect.type.slice(8)):source;
       const summary=node('summary',`${index+1}. ${name}${effect.presetName?' · '+effect.presetName:''}`);root.append(summary);
-      root.append(node('h3',NIGHT_FX_TYPES.has(effect.type)?({bassBoost:'ML Bass Boost',frequencySplitter:'ML Band Split · main output',luxeVerb:'ML Luxe reverb · independent FDN',bloodOverdrive:'ML Overdrive · Blood parameters',maximus:'ML Multiband · Maximus parameters',reeverb2:'ML Reverb · Reeverb 2 parameters'}[effect.type]):effect.type==='softClipper'?'ML Soft Clipper':effect.type==='parametricEQ'?'ML Parametric EQ':effect.type==='sidechainCompressor'?'ML Sidechain compressor':effect.type==='grossMotion'?'ML Time / Volume · Gross Beat replacement':effect.sourcePlugin||effect.name||(effect.type==='unsupported'?'Неисполняемый эффект':effect.type)));
+      root.append(node('h3',NIGHT_FX_TYPES.has(effect.type)?({bassBoost:'ML Bass Boost',frequencyShifter:'ML Frequency Shifter',frequencySplitter:'ML Band Split · main output',luxeVerb:'ML Luxe reverb · independent FDN',bloodOverdrive:'ML Overdrive · Blood parameters',maximus:'ML Multiband · Maximus parameters',reeverb2:'ML Reverb · Reeverb 2 parameters'}[effect.type]):effect.type==='softClipper'?'ML Soft Clipper':effect.type==='parametricEQ'?'ML Parametric EQ':effect.type==='sidechainCompressor'?'ML Sidechain compressor':effect.type==='grossMotion'?'ML Time / Volume · Gross Beat replacement':effect.sourcePlugin||effect.name||(effect.type==='unsupported'?'Неисполняемый эффект':effect.type)));
       const enabled=node('input');enabled.type='checkbox';enabled.checked=effect.enabled!==false;enabled.setAttribute('aria-label',`Включить ${effect.sourcePlugin||effect.type} Insert ${insert.id}`);
       enabled.onchange=()=>{snapshot();effect.enabled=enabled.checked;changed();};const toggle=node('label');toggle.append(enabled,node('span',' Включён'));root.append(toggle);
       const order=node('div');order.className='fx-order';
@@ -63,11 +66,18 @@ export function renderEffectEditor(root,mixer,{snapshot,changed,liveChanged=chan
         plot=node('canvas');plot.width=400;plot.height=150;plot.className='eq-response';plot.setAttribute('aria-label','Частотная характеристика EQ Meat Loops');root.insertBefore(plot,grid);drawEq(plot,effect,sampleRate);
         const info=node('p',`EQ Meat Loops · ${sampleRate} Hz · minimum phase. Форма FL EQ приблизительная.${effect.oversampling>1?' FL oversampling ещё не воспроизведён.':''}${effect.linearPhase?' FL linear phase ещё не воспроизведена.':''}`);info.className='instrument-notice';root.insertBefore(info,grid);
       }
+      let displayShift;
       const control=(object,key,label,min,max,step,after)=>{
         const group=node('label');group.className='instrument-control';const input=node('input'),output=node('output');input.type='range';input.min=min;input.max=max;input.step=step;input.value=object[key]??min;input.setAttribute('aria-label',`${label} Insert ${insert.id}`);
         const display=()=>{
           if(effect.type==='reeverb2'&&object===effect&&['modSpeed','modulation'].includes(key)){
             const physical=reverbModulationControls(effect);output.textContent=key==='modSpeed'?physical.rateHz.toFixed(3)+' Hz':(physical.depthSeconds*1000).toFixed(3)+' ms';
+          }else if(key==='shiftPosition'){
+            displayShift=display;
+            output.textContent=frequencyShiftHz(effect.shiftPosition,effect.shiftRange).toFixed(2)+' Hz';
+          }else if(key==='shiftRange'){
+            output.textContent=effect.shiftRange===1?'200 Hz':'20 kHz';
+            displayShift?.();
           }else output.textContent=Number(object[key]).toFixed(step<.001?4:step<.01?3:step<1?2:0);
         };display();let editing=false;
         const record=()=>{if(!editing){snapshot();editing=true;}};input.onpointerdown=record;input.onkeydown=record;
@@ -97,6 +107,25 @@ export function renderEffectEditor(root,mixer,{snapshot,changed,liveChanged=chan
         delay2:{inputGain:['Input',0,2,.01],dryGain:['Dry',0,2,.01],feedback:['Feedback',0,.95,.01],delayBeats:['Time · beats',.25,4,.25],cutoff:['Cutoff',0,1,.01]}};
       for(const [key,[label,min,max,step]] of Object.entries(simple[effect.type]||{}))control(effect,key,label,min,max,step);
       const choice=(object,key,label,values)=>{const select=node('select');select.setAttribute('aria-label',`${label} Insert ${insert.id}`);for(const [value,text] of values){const o=node('option',text);o.value=value;select.append(o);}select.value=object[key];select.onchange=()=>{snapshot();object[key]=typeof values[0][0]==='number'?Number(select.value):typeof values[0][0]==='boolean'?select.value==='true':select.value;changed();refresh();};grid.append(select);};
+      if(['effectorCrusher','effectorVowel','effectorReverb','effectorTrans'].includes(effect.type)){
+        choice(effect,'effectBypass','Bypass',[[false,'On'],[true,'Bypass']]);
+        control(effect,'mix','Internal mix',0,1,.001);
+        if(effect.type==='effectorTrans'){
+          control(effect,'releaseControl','Release',0,1,.001);
+          control(effect,'depth','Depth',0,1,.001);
+        }else{
+          const axes={effectorVowel:['Formant','Pitch'],effectorCrusher:['Hold','Crush'],effectorReverb:['Decay','Damping']}[effect.type];
+          control(effect,'x','X · '+axes[0],0,1,.001);
+          control(effect,'y','Y · '+axes[1],0,1,.001);
+          control(effect,'modX','LFO X',0,1,.001);
+          control(effect,'modY','LFO Y',0,1,.001);
+          choice(effect,'shape','LFO',[[0,'Sine'],[1,'Saw'],[2,'Square']]);
+          control(effect,'inputGain','Input',0,1,.001);
+          control(effect,'outputDb','Output · dB',-24,24,.1);
+        }
+        control(effect,'rateControl','Rate',0,1,.125);
+        control(effect,'tempoReduce','Tempo',0,1,.001);
+      }
       if(effect.type==='delayBank'){
         for(const [key,label] of [['dryLevel','Dry'],['wetLevel','Wet'],['inputLevel','Input'],['feedbackLevel','Feedback']])
           control(effect,key,label,0,1,.001);

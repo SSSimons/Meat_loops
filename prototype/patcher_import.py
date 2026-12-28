@@ -52,6 +52,11 @@ def _surface(data):
         if b - a != 12 or len(values) >= 2048:
             raise ValueError('Invalid Surface numeric control')
         value, default, identity = struct.unpack_from('<ffI', data, a)
+        # Some Surface knobs have a current value but no saved reset point.
+        if default == -2048.0:
+            default=value
+            if current is None:current={}
+            current['defaultUnset']=True
         if identity in seen or not all(math.isfinite(v) and 0 <= v <= 1 for v in (value, default)):
             raise ValueError('Invalid Surface control value/ID')
         seen.add(identity)
@@ -71,6 +76,7 @@ def decode_patcher(payload, decode_effect, offset=0, depth=0):
     if struct.unpack_from('<I', payload)[0] != 4:
         raise ValueError('Unsupported Patcher state version')
     nodes, pending, external = [], [], {}
+    side_inputs={}
     ports, node_ids = {}, set()
     for tag, a, b in chunks(payload, 4):
         if tag != 0:
@@ -133,6 +139,11 @@ def decode_patcher(payload, decode_effect, offset=0, depth=0):
                 raise ValueError('Invalid Patcher external port')
             p = struct.unpack_from('<7I', payload, c)
             endpoint = 'input' if p[0] == 1000 and p[3] == 7 else 'output' if p[0] == 1001 and p[3] == 6 else None
+            if (p[3]==5 and p[0]>1001 and p[1:3]==(0,0) and p[5:]==(0,0)
+                    and p[4]&255==2 and 1<=p[4]>>8<=500 and p[0] not in ports and len(side_inputs)<32):
+                side_inputs[p[0]]=p[4]>>8
+                ports[p[0]]=('sidechain',dict(id=p[0],kind=0,index=0,input=False))
+                continue
             if endpoint is None or endpoint in external or p[0] in ports:
                 raise ValueError('Unknown/duplicate Patcher external port')
             external[endpoint] = p[0]
@@ -142,7 +153,7 @@ def decode_patcher(payload, decode_effect, offset=0, depth=0):
             if d - c != 32 or len(pending) >= MAX_ROUTES:
                 raise ValueError('Invalid Patcher route count/size')
             dst, z1, src, z2, gain, version, route_kind, z3 = struct.unpack_from('<IIIIfIII', payload, c)
-            if any((z1, z2, z3)) or version != 2 or route_kind not in (0, 2) or not math.isfinite(gain) or abs(gain) > 16:
+            if any((z1, z2, z3)) or (version!=2 and not (version==0 and route_kind==0)) or route_kind not in (0, 2) or not math.isfinite(gain) or abs(gain) > 16:
                 raise ValueError('Unsupported Patcher route profile')
             pending.append((src, dst, gain, route_kind))
     if set(external) != {'input', 'output'}:
@@ -155,6 +166,14 @@ def decode_patcher(payload, decode_effect, offset=0, depth=0):
         target, tp = ports[dst]
         if sp['kind'] != kind or tp['kind'] != kind or sp['input'] or not tp['input']:
             raise ValueError('Patcher route direction/kind mismatch')
+        if source=='sidechain':
+            node=next((n for n in nodes if n['id']==target),None)
+            if (node is None or tp['index']!=1 or gain!=1 or node['effect']['type']!='sidechainCompressor'
+                    or node['effect'].get('sidechainOrdinal')!=1 or 'detectorOrdinal' in node):
+                raise ValueError('Unsupported external detector route')
+            node['detectorOrdinal']=side_inputs[src]
+            node['detectorPorts']=[src,dst]
+            continue
         route = dict(fromPort=src, toPort=dst, gain=gain)
         route.update({'from': source, 'to': target})
         (audio if kind == 0 else control).append(route)

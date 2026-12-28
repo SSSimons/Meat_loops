@@ -23,7 +23,8 @@
 | --- | --- |
 | 🌐 **Tarayıcıda çalışır** | Bilgisayarınıza program kurmadan müzik yapmaya başlayın. |
 | 🎹 **Tanıdık arayüz** | Kanal rafı, Piyano rulosu, Çalma listesi ve Mikser. |
-| 📂 **FL Studio uyumluluğu** | Desteklenen FLP, FSC ve FST dosyalarını içe aktarın. |
+| 📂 **FL Studio uyumluluğu** | Desteklenen FLP, FLM, FSC ve FST dosyalarını içe aktarın. |
+| 🎧 **Proje önizlemesi** | Parçaları dinleyin ve yalnızca istediklerinizi içe aktarın. |
 | 🎚️ **Dahili efektler** | Enstrümanlar ve ses efektleriyle sesinizi şekillendirin. |
 | 📱 **Mobil uyumlu** | Telefonunuzda veya tabletinizde beste yapın. |
 | 🐳 **Kendi sunucunuzda** | Docker ile kendi müzik stüdyonuzu kurun. |
@@ -51,10 +52,20 @@
 3. **Parçayı düzenleyin.** Deseni eklemek için çalma listesinde boş bir yere çift tıklayın veya bir WAV dosyasını kanala sürükleyin. Tüm düzenlemeyi **SONG** modunda dinleyin.
 4. **Miks yapın ve kaydedin.** Mikserde ses seviyelerini ayarlayın ve **FX** ile efekt ekleyin. Düzenlenebilir projeyi **Kaydet**, ses dosyasını ise **WAV** ile kaydedin.
 
+## 🆕 Bu sürümdeki yenilikler 0.99.21
+
+Açık projenizi değiştirmeden dinlemek için başka bir projeyi düzenleyiciye sürükleyin. Kanalları, kalıpları veya sahneleri seçin, eksik ses dosyalarını eşleştirin ve seçiminizi imlecin olduğu yere ekleyin.
+
+- **FLM** · FLM dosyalarından enstrüman katmanları, davul kalıpları ve otomasyonun bir kısmı alınır. Örnek tabanlı enstrümanlar için ilgili ses dosyalarını eşleştirin. FLM yalnızca içe aktarılabilir.
+- **Proje aktarımı** · MIDI (SMF 0/1) ve gömülü WAV içeren DAWproject dosyalarını içe ve dışa aktarın. FLP dışa aktarımı beta aşamasında. Live 11 ve 12 için ALS dışa aktarımı deneyseldir.
+- **Miks** · Miksin tamamını WAV olarak veya her kanal ya da mikser hattı için ayrı WAV dosyalarını ZIP olarak indirin. Düzenlemeye devam etmek için Meat Loops projenizi kaydedin.
+
+📋 [Değişiklik günlüğü](CHANGELOG.md)
+
 ## 🧩 Mimari
 
 - **Tarayıcı** · JavaScript editörü notaların ve kliplerin zamanlamasını yönetir. Web Audio ve AudioWorklet ses sentezi, efektler ve miks işlemlerini cihazınızda gerçekleştirir.
-- **Sunucu** · Python, Starlette ve Uvicorn arayüzü sunar, kullanıcı kitaplıklarını ayrı tutar ve FLP projelerini, FSC nota dizilerini ve FST ön ayarlarını okur.
+- **Sunucu** · Python, Starlette ve Uvicorn arayüzü sunar, kullanıcı kitaplıklarını ayrı tutar ve FLP / FLM / ALS projelerini, FSC nota dizilerini ve FST ön ayarlarını okur.
 
 Meat Loops, FL Studio veya DLL dosyaları olmadan çalışır. İçe aktarma ve eklenti desteği kısmi olduğundan ses farklı olabilir. Demo sesleri sentezlenir. Diğer projeler için kendi ses örneklerinizi ekleyin.
 

@@ -27,23 +27,34 @@ def decode_fast_dist(payload):
                              'Native transfer curve, aliasing and smoothing parity have not been measured.'])
 
 
-def decode_effector_trans(payload, bpm=120):
-    if len(payload) != 316 or payload[:4] != b'SSLF' or payload[8:12] != b'10XF':
+def decode_effector(payload, bpm=120):
+    if not isinstance(payload,(bytes,bytearray,memoryview)) or len(payload) != 316 or payload[:4] != b'SSLF' or payload[8:12] != b'10XF':
         return None
     if struct.unpack_from('<I', payload, 4)[0] != 308 or any(payload[12:268]):
         return None
     p = list(struct.unpack_from('<12f', payload, 268))
     if not all(math.isfinite(v) and 0 <= v <= 1 for v in p):return None
-    # Static engine parameter-name registration 0x180017050; mode display
-    # 0x18001739A identifies selector 8 as Trancer (TRANS in the manual).
-    if abs(p[0]*11-8)>1e-5 or p[1] not in (0,1):return None
-    # Only the actual neutral XY-modulation/gain profile is implemented.
-    if p[7:9] != [.5,.5] or p[10:] != [1,.5]:return None
-    return dict(type='effectorTrans', rawControls=p, effectBypass=bool(p[1]),
-                mix=p[2], releaseControl=p[3], depth=p[4], rateControl=p[5],
-                tempoReduce=p[6], bpm=bpm, implementationStatus='partial', approximate=True,
-                limitations=['Recovered TRANS beat divisions, tempo multiplier, drop, release curve and smoothing. Absolute song phase uses the Meat Loops transport; original PCM parity is unmeasured.',
-                             'Other effect modes, non-neutral XY LFO modulation and gain profiles remain unsupported.'])
+    # The selector is quantized by the engine (0x180017600), including
+    # older projects with 1/256 steps instead of exact multiples of 1/11.
+    mode = int(p[0]*11 + .5)
+    if p[1] not in (0,1) or mode not in (1,6,8,10):return None
+    common = dict(rawControls=p, effectBypass=bool(p[1]), mix=p[2], rateControl=p[5],
+                  tempoReduce=p[6], bpm=bpm, implementationStatus='partial', approximate=True)
+    if mode == 8:
+        if p[7:9] != [.5,.5] or p[10:] != [1,.5]:return None
+        return dict(**common, type='effectorTrans', releaseControl=p[3], depth=p[4],
+                    limitations=['TRANS uses song phase and neutral gain. Native PCM parity is unmeasured.'])
+    kind = {1:'Crusher',6:'Reverb',10:'Vowel'}[mode]
+    return dict(**common, type='effector'+kind, x=p[3], y=p[4], modX=p[7], modY=p[8],
+                shape=int(2*p[9]+.5), inputGain=p[10]**2, outputDb=48*(p[11]-.5),
+                limitations=[kind+' uses independent DSP and transport-synced modulation. '
+                             'Block timing, smoothing and native PCM parity are unverified.'] +
+                            (['Approximate stereo tank, damping and output taps.'] if mode==6 else []))
+
+
+def decode_effector_trans(payload, bpm=120):
+    effect = decode_effector(payload, bpm)
+    return effect if effect and effect['type']=='effectorTrans' else None
 
 
 def decode_balance(payload):

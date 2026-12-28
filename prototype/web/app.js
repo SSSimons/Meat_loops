@@ -1,3 +1,11 @@
+import {exportAls} from './als-export.js';
+import {previewProject} from './project-preview.js';
+import {transferTracks} from './project-transfer.js';
+import {exportFlp,exportFlpZip} from './flp-export.js';
+import {embedAudio} from './dawproject-audio.js';
+import {readMidi,writeMidi} from './midi-file.js';
+import {collectArrangement,losses} from './project-exchange.js';
+import {exportDawproject,importDawproject} from './dawproject.js';
 import {mountMobileUI,studioIcon} from './mobile-ui.js';
 import {t} from './i18n.js';
 import {APP_VERSION} from './app-version.js';
@@ -27,6 +35,7 @@ import {mixerRouting} from './mixer-routing.js';
 import {portamentoTicks} from './articulation.js';
 import {activeNoteColor} from './piano-colors.js';
 import {readTransportMode,saveTransportMode,nextTransportMode,formatMusicalPosition,formatElapsedTime,createTransportClockCache} from './transport-display.js';
+import {planRelink} from './sample-recovery.js';
 import {sampleReferences} from './sampler.js';
 import {velocityAt,velocityMarkers,velocityHit,velocityTouchHit,VELOCITY_PADDING} from './velocity-lane.js';
 import {cloneEvent,NoteMemory,PlaybackMarkers,dragGridTick,pointerGridTick} from './editor-state.js';
@@ -102,7 +111,7 @@ function changed() {rememberNote(currentPattern().notes.find(n=>n.id===selectedN
 function undo(redo=false) {
   const from=redo?redoStack:undoStack,to=redo?undoStack:redoStack;
   if(!from.length)return;stop();to.push(captureHistory(project));project=restoreHistory(from.pop());trimHistory(undoStack,redoStack);engine.pruneCache(project);
-  selectedNote=null;selectedClip=null;sanitizeSelection();render();refreshInstrumentWindows();refreshEffectWindows();if(windows.items.get('effectPanel')?.open)renderMixerEffects();
+  selectedNote=null;selectedClip=null;sanitizeSelection();render();renderReport();refreshInstrumentWindows();refreshEffectWindows();if(windows.items.get('effectPanel')?.open)renderMixerEffects();
   if(automationWindow?.open)openAutomation();if(routingWindow?.open){if(project.mixer?.inserts?.some(i=>i.id===routingInsert))openRouting(routingInsert);else windows.close(routingWindow.id);}
 }
 function sanitizeSelection() {
@@ -137,18 +146,84 @@ function setProject(value) {
 }
 
 
+function inspectProject(raw,fromMidi=false){
+  const value=standaloneProject(validateOwnProject(raw));
+  $('status').textContent=project.name;
+  previewProject(value,{
+    fromMidi,prepareSamples,attachSamples,
+    makeEngine:()=>new AudioEngine(),level:()=>Number($('masterVolume').value),
+    beforePlay:()=>{
+      if(busy||voiceRecorder?.recording)throw new Error('Дождитесь завершения текущей операции.');
+      if(engine.playing)stop(false);
+    },
+    cursor:mode==='song'?Math.round(engine.playing?engine.tick():seekTick):0,
+    apply(action,ids,options){
+      if(busy)throw new Error('Дождитесь завершения текущей операции.');
+      if(action==='merge'){
+        const result=transferTracks(project,options.source,ids,{...options,patternId});
+        snapshot(true);project=result.project;selectedChannel=result.channel;selectedNote=null;
+        if(result.pattern!=null)patternId=result.pattern;
+        mode=result.added?'song':'pattern';seekTick=result.added?options.at:0;
+        if(result.added)playlistFocus={track:result.firstRow,start:options.at};
+        changed();renderReport();centerPiano();refreshInstrumentWindows();
+        toast(t('Добавить в проект')+' · '+ids.size);
+        return;
+      }
+      if(fromMidi||action==='append'&&value.report.format==='FSC'){
+        const keep=(_,i)=>ids.has(value.channels[i].id);
+        const tempo=value.patterns[0].automation.find(l=>l.target.scope==='tempo');
+        const patterns=fromMidi?value.patterns.filter(keep):options.source.patterns,clips=fromMidi?value.clips.filter(keep):[];
+        if(!patterns.some(p=>p.notes.length))throw new Error('Нет поддерживаемых нот.');
+        if(action==='append'){
+          const scale=project.ppq/value.ppq,notes=[];
+          for(const p of patterns)for(const n of p.notes)if(ids.has(n.channel))notes.push({...n,id:uid('n'),channel:selectedChannel,
+            start:Math.round(n.start*scale),length:Math.max(1,Math.round(n.length*scale)),midiGate:undefined});
+          if(project.patterns.reduce((sum,p)=>sum+p.notes.length,notes.length)>100000)throw new Error('Превышены ограничения формата проекта.');
+          snapshot(true);
+          const pattern=currentPattern();
+          for(const note of notes){pattern.notes.push(note);pattern.length=Math.max(pattern.length,note.start+note.length);}
+          changed();centerPiano();toast(value.report.format+' → Piano Roll · '+notes.length);return;
+        }
+        if(tempo&&!patterns[0].automation.includes(tempo))patterns[0].automation.push(tempo);
+        setProject({...value,patterns,clips,channels:value.channels.filter(keep)});
+      }else setProject(value);
+      windows.show('reportDrawer');
+    }
+  });
+}
+
+// Look only at central directory names so ordinary sample packs retain their drop behavior.
+async function hasProjectFile(file){
+  if(!/\.zip$/i.test(file.name)||file.size>64*1024*1024)return false;
+  const bytes=new Uint8Array(await file.arrayBuffer()),view=new DataView(bytes.buffer);
+  const u32=i=>view.getUint32(i,true),u16=i=>view.getUint16(i,true);
+  for(let end=bytes.length-22;end>=Math.max(0,bytes.length-65557);end--){
+    if(u32(end)!==0x06054b50||end+22+u16(end+20)!==bytes.length)continue;
+    let pos=u32(end+16);
+    for(let i=0;i<Math.min(8192,u16(end+10))&&pos+46<=end&&u32(pos)===0x02014b50;i++){
+      const len=u16(pos+28),next=pos+46+len;
+      if(len>=4&&next<=end&&String.fromCharCode(...bytes.subarray(next-4,next)).toLowerCase().match(/^\.(flp|als|flm)$/))return true;
+      pos=next+u16(pos+30)+u16(pos+32);
+    }
+    break;
+  }
+  return false;
+}
 async function importFile(file) {
   if(!file)return;if(file.size>64*1024*1024)return toast('Лимит файла — 64 МБ.',true);
   windows.close('importDialog');$('status').textContent='Чтение проекта…';
   try {
-    if(file.name.toLowerCase().endsWith('.json'))setProject(JSON.parse(await file.text()));
+    let value;
+    if(/\.midi?$/i.test(file.name))value=readMidi(await file.arrayBuffer(),file.name);
+    else if(/\.dawproject$/i.test(file.name))value=await importDawproject(file);
+    else if(file.name.toLowerCase().endsWith('.json'))value=JSON.parse(await file.text());
     else {
       const response=await fetch('/api/import',{method:'POST',headers:{'X-Filename':encodeURIComponent(file.name),'Content-Type':'application/octet-stream'},body:await file.arrayBuffer()});
-      const value=await response.json();if(!response.ok)throw new Error(value.error);setProject(value);
+      value=await response.json();if(!response.ok)throw new Error(value.error);
     }
-    windows.show('reportDrawer');
-  } catch(ex){toast('Импорт: '+ex.message,true);}
-  $('projectFile').value='';
+    inspectProject(value,/\.midi?$/i.test(file.name));
+  }catch(ex){toast(t('Импорт')+' · '+t(ex.message),true);}
+  finally{$('projectFile').value='';}
 }
 function download(blob,name) {
   if(window.vitalDesktop?.download)return window.vitalDesktop.download(blob,name).catch(ex=>toast(ex.message,true));
@@ -254,6 +329,7 @@ function renderInstrument(id){
   const threeOsc=c.kind==='synth'&&c.instrument?.engine==='threeOsc';
   const notice=element('p','instrument-notice',imported?'Sytrus → ML FM6. Параметры пресета прочитаны частично.':flex?'FLEX → ML Spectra. Используются сохранённые параметры и независимый тембр Meat Loops.':harmor?'Harmor → ML Harmonics. Фильтр и фазы приближены. Внутренние модуляции и FX пока не исполняются.':threeOsc?'3x Osc → ML Oscillators. Используются сохранённые формы, строй, микс и огибающие.':c.sourcePlugin?`${c.sourcePlugin} → ${instrumentLabel(c)}. Подстановка Meat Loops.`:'Собственный инструмент Meat Loops. Параметры меняют звучание во время Play.');root.append(notice);
   const kepler=c.kind==='synth'&&c.instrument?.engine==='kepler';
+  if(c.kind==='synth'&&c.instrument?.engine==='mobile')notice.textContent=c.sourcePlugin+' · FLM → ML Mobile. Приближённый синтез по параметрам проекта.';
   if(kepler)notice.textContent='Kepler → ML Analog. Используются сохранённые формы осциллятора, огибающая и режим chorus. Фильтр и chorus приближены.'+
     (c.instrument.keplerPatch?.arpeggiator?' Сохранённый арпеджиатор включён при воспроизведении проекта.':'');
   if(harmor){
@@ -294,6 +370,7 @@ function renderInstrument(id){
     if(flex){const o=element('option','',(c.presetName||c.name)+' · Spectra');o.value='imported-flex';presets.append(o);}
     if(harmor){const o=element('option','',(c.presetName||c.name)+' · Harmor');o.value='imported-harmor';presets.append(o);}
     if(threeOsc){const o=element('option','',(c.presetName||c.name)+' · 3x Osc');o.value='imported-threeOsc';presets.append(o);}
+    if(c.instrument.engine==='mobile'){const o=element('option','',c.presetName||'ML Mobile');o.value='imported-mobile';presets.append(o);}
     if(kepler){const o=element('option','',(c.presetName||c.name)+' · Kepler');o.value='imported-kepler';presets.append(o);}
     for(const p of PRESETS){const o=element('option','',p.name);o.value=p.id;presets.append(o);}presets.value=c.instrument.preset;
     presets.onchange=()=>{if(presets.value===c.instrument.preset)return;snapshot();rememberPatch();c.kind='synth';c.instrument=normalizeInstrument(presets.value);changed();renderInstrument(id);};choice.append(presets);
@@ -336,8 +413,9 @@ function renderInstrument(id){
     for(const name of ['sine','triangle','sawtooth','square']){const o=element('option','',name);o.value=name;wave.append(o);}wave.value=c.instrument.params.waveform;
     wave.onchange=()=>{snapshot();c.instrument.params.waveform=wave.value;engine.updateInstrument(c);};if(c.instrument.engine==='analog')root.insertBefore(wave,controls);
     control('cutoff','Cutoff',30,20000,1,true);control('resonance','Resonance',.1,18,.1);
-    if(!imported&&!harmor&&!threeOsc&&!kepler){control('attack','Attack',.002,4,.001,true);control('decay','Decay',.004,6,.001,true);
+    if(!imported&&!harmor&&!threeOsc&&!kepler){control('attack','Attack',.002,4,.001,true);control('decay','Decay',.004,c.instrument.mobilePatch?.type===2?114:6,.001,true);
       control('sustain','Sustain',0,1,.01);control('release','Release',.008,6,.001,true);
+      if(c.instrument.engine==='mobile')control('gain','Gain',0,4,.01);
       if(c.instrument.engine!=='fm')control('detune','Detune',0,45,.1);}
     control('drive','Drive',0,1,.01);
     if(['additive','wavetable'].includes(c.instrument.engine)){control('brightness','Brightness',0,1,.01);control('blend','Blend',0,1,.01);}
@@ -976,7 +1054,7 @@ async function loadLibrary(more=false) {
           e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData(SAMPLE_DRAG,item.id);
           e.dataTransfer.setDragImage?.(sampleDragImage(item.name),12,12);
         };
-      } else row.onclick=async()=>{try{$('status').textContent='Импорт…';setProject(await api('/api/library/open',{id:item.id}));windows.show('reportDrawer');}catch(ex){toast(ex.message,true);}};
+      } else row.onclick=async()=>{try{$('status').textContent='Импорт…';inspectProject(await api('/api/library/open',{id:item.id}));}catch(ex){toast(ex.message,true);}};
       row.onkeydown=e=>{if(e.key==='Enter')row.click();};$('libraryList').append(row);
     }
     if(!response.ready)setTimeout(loadLibrary,1500);
@@ -1061,7 +1139,10 @@ async function dropSampleFiles(transfer,placement=null) {
     }
     if(entries.length)for(const entry of entries)await walk(entry);else files=transferredFiles;
     if(project!==target)return;
-    if(files.length===1&&/\.(flp|fsc|json)$/i.test(files[0].name))return importFile(files[0]);
+    if(files.length===1&&(/\.(flp|flm|fsc|json|dawproject|als|midi?)$/i.test(files[0].name)||await hasProjectFile(files[0]))){
+      if(project===target)return importFile(files[0]);
+      return;
+    }
     const result=await uploadSampleFiles(files);await addLibraryItems(result.items.filter(item=>item.kind==='sample'),placement,null,target);
   }catch(ex){toast(ex.message,true);}
 }
@@ -1240,7 +1321,7 @@ playlistDropArea.ondrop=e=>{
   clearSamplePlacement();
   if(!placement){
     const files=e.dataTransfer.files;
-    if(files.length===1&&/\.(flp|fsc|json)$/i.test(files[0].name))importFile(files[0]);
+    if(files.length===1&&/\.(flp|flm|fsc|json|dawproject|als|midi?)$/i.test(files[0].name))importFile(files[0]);
     return;
   }
   if(id){if(source?.item.id===id)addLibraryItems([source.item],placement,null,source.target);}
@@ -1254,18 +1335,52 @@ $('pickPackFiles').onclick=()=>$('packFiles').click();$('pickPackFolder').onclic
 for(const id of ['packFiles','packFolder'])$(id).onchange=async e=>{try{const result=await uploadSampleFiles(e.target.files);windows.close('packDialog');toast(`В библиотеку добавлен пак ${result.pack.name}: ${result.items.length} звуков. ＋ пак — добавить каналы в проект.`);}catch(ex){toast(ex.message,true);}finally{e.target.value='';}};
 $('openPackPath').onclick=async()=>{try{const result=await api('/api/library/import-path',{path:$('packPath').value});libraryPack=result.pack.id;libraryKind='sample';$('librarySearch').value='';document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',b.dataset.kind==='sample'));await loadLibrary();windows.close('packDialog');toast(`Пак добавлен: ${result.pack.name}, ${result.items.length} звуков.`);}catch(ex){toast(ex.message,true);}};
 $('refreshLibrary').onclick=async()=>{try{const info=await api('/api/library/refresh',{});await loadLibrary();toast('Локальная библиотека Meat Loops обновлена.');}catch(ex){toast(ex.message,true);}};
+async function prepareSamples(target,files){
+  let decoder;
+  return planRelink(target,files,async file=>{
+    decoder??=new OfflineAudioContext(1,1,48000);
+    await decodeSample(await file.arrayBuffer(),decoder);
+    return dataUrl(new Blob([file],{type:/^audio\/[a-z0-9.+-]+$/i.test(file.type)?file.type:'audio/wav'}));
+  },MAX_AUDIO_BYTES);
+}
+function attachSamples(target,changes){
+  for(const {sample,src,filename} of changes){
+    sample.sampleData=src;sample.samplePath=filename;
+    sample.sample={name:filename,resolved:true,path:''};
+  }
+  const refs=sampleReferences(target),missing=refs.filter(({sample:s})=>!s.sampleData&&!s.sample?.url);
+  target.report.samples={resolved:refs.length-missing.length,missing:missing.length,missingNames:missing.map(({sample:s})=>s.sample?.name||s.samplePath)};
+  target.report.warnings=(target.report.warnings||[]).filter(w=>!w.startsWith('Не найдены сэмплы:')&&!w.startsWith('ZIP · missing / ambiguous'));
+}
+async function relinkSamples(target,files){
+  if(!files.length||target!==project)return;
+  try{
+    const changes=await prepareSamples(target,files);
+    if(project!==target)return;
+    if(!changes.length)return toast('0 · '+t('Сэмплы найдены'),true);
+    snapshot(true);attachSamples(target,changes);
+    changed();renderReport();toast(t('Сэмплы найдены')+' · '+changes.length);
+  }catch(error){toast(error.message,true);}
+}
 function renderReport() {
   const root=$('reportContent');root.replaceChildren();const r=project.report||{};
   root.append(element('p','', 'Импорт — частичный. Неподдерживаемые данные перечислены ниже; исходный файл не меняется.'));
-  for(const [name,value] of [['Файл',r.source||project.name],['Формат',displayFormat(r.format)],['Версия FL',r.version||'—'],['Нот',project.patterns.reduce((s,p)=>s+p.notes.length,0)],['Паттернов',project.patterns.length],['Клипов',project.clips.length],['PPQ',project.ppq]]) {
+  for(const [name,value] of [['Файл',r.source||project.name],['Формат',displayFormat(r.format)],[['DAWproject','MIDI','ALS','FLM'].includes(r.format)?'Версия':'Версия FL',r.version||'—'],['Нот',project.patterns.reduce((s,p)=>s+p.notes.length,0)],['Паттернов',project.patterns.length],['Клипов',project.clips.length],['PPQ',project.ppq]]) {
     const row=element('div','report-stat');row.append(element('span','',name),element('strong','',value));root.append(row);
   }
   if(r.samples){const row=element('div','report-stat');row.append(element('span','','Сэмплы найдены'),element('strong','',`${r.samples.resolved} / ${r.samples.resolved+r.samples.missing}`));root.append(row);}
+  if(r.samples?.missing){
+    const target=project,input=element('input'),pick=element('button','',t('Выбрать файл')+' · Audio × '+r.samples.missing);
+    input.type='file';input.multiple=true;input.accept='audio/*,.wav,.ogg,.mp3,.flac,.aiff,.aif,.m4a';
+    input.onchange=()=>relinkSamples(target,[...input.files]);pick.onclick=()=>input.click();
+    root.append(pick,element('p','',(r.samples.missingNames||[]).slice(0,20).join(' · ')));
+  }
   if(r.playlist?.status==='empty')root.append(element('p','','Playlist исходного файла пуст. Для сохранённых нот автоматически выбран режим PAT.'));
   if(r.stepNotes)root.append(element('p','',`Шаговых нот: ${r.stepNotes}. Ширина 1/16 служит для редактирования; длительность сэмпла определяется настройками его огибающей.`));
   if(project.mixer?.inserts?.some(i=>i.effects?.length)){root.append(element('h3','','Импортированные эффекты'));for(const insert of project.mixer.inserts)for(const fx of insert.effects||[])root.append(element('p','',`${insert.id===0?'Master':`Insert ${insert.id}`} · ${fx.sourcePlugin||fx.name||fx.type} → ${fx.audioProcessing===false?'заметки проекта; звуковой обработки нет':fx.type==='unsupported'?'не исполнен':fx.implementationStatus==='partial'?'частичная независимая реализация; ограничения в окне FX':'независимая реализация Meat Loops; точность DSP не подтверждена'}`));}
   for(const warning of [...(r.warnings||[]),...mixerRouting(project.mixer?.inserts||[]).warnings])root.append(element('div','report-warning',warning));
   if(r.dependencies?.length){root.append(element('h3','','Исходные инструменты FLP'));for(const c of r.dependencies)root.append(element('p','',c.name+' → '+c.plugin));}
+  if(['DAWproject','MIDI','ALS','FLM'].includes(r.format))return;
   root.append(element('h3','', 'Что поддержано'),element('p','', 'Ноты и slide по цветовым группам; сэмплеры, основные каналы, BPM/PPQ; известные Playlist clips, цели автоматизации, шины и sends микшера. Неизвестные параметры и DSP плагинов остаются неподдержанными.'));
   const ignored=Object.entries(r.unknownEventCounts||{});if(ignored.length){const details=element('details');details.append(element('summary','','Дополнительные события файла'),element('p','',ignored.map(([id,n])=>`${id} × ${n}`).join(' · ')));root.append(details);}
 }
@@ -1286,9 +1401,85 @@ $('masterVolume').oninput=()=>{engine.masterLevel=Number($('masterVolume').value
 $('zoomIn').onclick=()=>{zoom=Math.min(150,zoom*1.25);renderPiano();renderVelocity();};$('zoomOut').onclick=()=>{zoom=Math.max(20,zoom/1.25);renderPiano();renderVelocity();};$('snap').onchange=()=>{renderPiano();renderPlaylist();};
 $('prevBar').onclick=()=>{rackBar=Math.max(0,rackBar-1);renderRack();$('rackBar').textContent='BAR '+(rackBar+1);};$('nextBar').onclick=()=>{rackBar=Math.min(63,rackBar+1);renderRack();$('rackBar').textContent='BAR '+(rackBar+1);};
 $('importBtn').onclick=()=>windows.show('importDialog');$('pathBtn').onclick=()=>windows.show('importDialog');$('projectFile').onchange=e=>importFile(e.target.files[0]);
-$('openPath').onclick=async()=>{try{const result=await api('/api/import-path',{path:$('projectPath').value});windows.close('importDialog');setProject(result);windows.show('reportDrawer');}catch(ex){toast(ex.message,true);}};
+$('openPath').onclick=async()=>{try{const result=await api('/api/import-path',{path:$('projectPath').value});windows.close('importDialog');inspectProject(result);}catch(ex){toast(ex.message,true);}};
 $('sampleFile').onchange=async e=>{if(assignChannel===null){try{const result=await uploadSampleFiles(e.target.files);await addLibraryItems(result.items);}catch(ex){toast(ex.message,true);}}else await assignSample(e.target.files[0],assignChannel);e.target.value='';};$('addSampleBtn').onclick=()=>{assignChannel=null;$('sampleFile').click();};
-$('demoBtn').onclick=async()=>{try{setProject(await api('/api/demo'));}catch(ex){toast(ex.message,true);}};$('saveBtn').onclick=saveProject;
+$('demoBtn').onclick=async()=>{try{setProject(await api('/api/demo'));}catch(ex){toast(ex.message,true);}};$('saveBtn').onclick=openSaveFormats;
+function exchangeExtension(format){
+  if(format.endsWith('zip'))return '.zip';
+  if(format.startsWith('als'))return '.als';
+  if(format.startsWith('midi'))return '.mid';
+  return format==='flp'?'.flp':'.dawproject';
+}
+function refreshExchange(){
+  const stats=$('exchangeStats'),button=$('exchangeSave');
+  stats.replaceChildren();button.disabled=true;
+  const format=$('exchangeType').value,midi=format.startsWith('midi');
+  button.querySelector('strong').textContent=$('exchangeType').selectedOptions[0].textContent;
+  button.querySelector('span').textContent=exchangeExtension(format);
+  $('exchangeInfo').textContent=format.startsWith('als')?'ALS · Alpha · '+t('Без плагинов и сложной автоматизации. Сэмплы включены только в ZIP.'):format.startsWith('flp')?(format==='flpzip'?'ZIP · audio ≤ 40 MiB · ':'FLP · ')+t('Без плагинов и сложной автоматизации. Сэмплы включены только в ZIP.'):midi?'MIDI · BPM · CC · Pitch Bend · Sustain':format==='audio'?'Playlist · WAV (PCM / Float) · 40 MiB · BPM':losses;
+  try{
+    const scope=$('exchangeScope').value;
+    if(format.startsWith('flp')||midi){
+      const pats=scope==='song'?project.patterns:[currentPattern()];
+      const muted=new Set(project.channels.filter(c=>c.muted).map(c=>c.id));
+      const notes=midi?planProject(project,scope,patternId).events.filter(e=>e.type==='note'&&e.key<=127&&!muted.has(e.channel)).length:
+        pats.reduce((n,p)=>n+p.notes.length,0);
+      const audio=!midi&&scope==='song'?project.clips.filter(c=>c.kind==='audio'&&!c.muted):[];
+      if(!notes&&!audio.length)throw new Error('Нет поддерживаемых нот.');
+      stats.textContent=t('Нот')+' · '+notes+' / '+(midi?t('Без аудиоклипов'):'Audio · '+audio.length);
+      if(!midi){
+        const ids=new Set(audio.map(c=>c.ref));
+        for(const pat of pats)for(const note of pat.notes)ids.add(note.channel);
+        const channels=project.channels.filter(c=>ids.has(c.id));
+        const skipped=channels.filter(c=>c.kind!=='sample'||c.sampleMap?.zones?.length).length;
+        if(skipped)stats.append(element('span','omitted','Synth / Multisample × '+skipped));
+      }
+      button.disabled=false;return;
+    }
+    const wave=format==='audio'||format==='alszip';
+    const {tracks,stats:counts}=collectArrangement(project,scope,patternId,wave);
+    const badge=(label,count,omitted=false)=>stats.append(element('span',omitted?'omitted':'',t(label)+' · '+count));
+    badge('Дорожки',tracks.length);badge('Клипов',counts.clips);badge('Нот',counts.notes);
+    if(counts.audio)badge(wave?'WAV':'Без аудиоклипов',counts.audio,!wave);
+    if(counts.skipped)badge('Пропущено нот',counts.skipped,true);
+    button.disabled=false;
+  }catch(error){stats.textContent=t(error.message);}
+}
+function openSaveFormats(){
+  if(!project)return;
+  $('exchangeScope').options[0].disabled=!project.clips.length;
+  $('exchangeScope').value=project.clips.length?mode:'pattern';
+  $('exchangeInfo').textContent=losses;
+  refreshExchange();
+  $('saveFormats').showModal();
+}
+$('exchangeType').onchange=$('exchangeScope').onchange=refreshExchange;
+$('closeFormats').onclick=()=>$('saveFormats').close();
+$('nativeSave').onclick=()=>{$('saveFormats').close();saveProject();};
+$('exchangeSave').onclick=async()=>{
+  try{
+    const scope=$('exchangeScope').value;
+    $('exchangeSave').disabled=true;
+    const format=$('exchangeType').value,midi=format.startsWith('midi');
+    let blob;
+    if(format==='flpzip'||format.startsWith('als')){
+      const source=project;
+      blob=format==='flpzip'?await exportFlpZip(source,scope,patternId):
+        await exportAls(project,scope,patternId,format==='als11'?11:12,format==='alszip');
+      if(project!==source||!$('saveFormats').open||format!==$('exchangeType').value||scope!==$('exchangeScope').value)return;
+    }else if(format==='flp')blob=exportFlp(project,scope,patternId);
+    else if(midi)blob=writeMidi(project,scope,patternId,Number(format.at(-1)));
+    else{
+      const data=collectArrangement(project,scope,patternId,format==='audio');
+      const withWav=format==='audio'&&scope==='song'&&project.clips.length>0;
+      blob=exportDawproject(withWav?await embedAudio(data,project):data,APP_VERSION);
+      if(!$('saveFormats').open||format!==$('exchangeType').value||scope!==$('exchangeScope').value)return;
+    }
+    const name=scope==='song'?project.name:project.name+' - '+currentPattern().name;
+    $('saveFormats').close();
+    await download(blob,name.replace(/[<>:"/\\|?*]/g,'_')+(exchangeExtension(format)));
+  }catch(error){$('saveFormats').close();toast(error.message,true);}
+};
 const wavExport=mountWavExport($('wavExportContent'),{getState:()=>({project,mode,patternId}),
   render:async(snapshot,renderMode,selectedPattern,options,sink)=>{if(busy)throw new Error('Дождитесь завершения текущей операции.');busy=true;stop(false);try{return await engine.renderToSink(snapshot,renderMode,selectedPattern,options,sink);}finally{busy=false;}},
   download,notice:(message,error)=>toast(message,error)});
@@ -1298,7 +1489,7 @@ document.querySelectorAll('[data-kind]').forEach(button=>button.onclick=()=>{lib
 $('librarySearch').oninput=()=>{clearTimeout(libraryTimer);libraryTimer=setTimeout(loadLibrary,200);};
 document.addEventListener('keydown',e=>{
   const target=e.target,editing=target.isContentEditable||target.closest('textarea,select,input:not([type=range]):not([type=checkbox]):not([type=radio])');
-  if(e.defaultPrevented||editing)return;
+  if(e.defaultPrevented||editing||$('midiPicker').open||$('saveFormats').open)return;
   if(e.code==='Space'){if(target.closest('button,a,summary,input,select'))return;e.preventDefault();playPause();}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey);}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();undo(true);}
@@ -1430,7 +1621,7 @@ document.addEventListener('keydown',e=>{
     e.target.closest('input,textarea,select,[contenteditable=true],.floating-window,dialog'))return;
   if(e.ctrlKey||e.metaKey){
     const action={KeyS:'saveBtn',KeyO:'importBtn'}[e.code];
-    if(action){e.preventDefault();$(action).click();}
+    if(action){e.preventDefault();if(e.code==='KeyS')saveProject();else $(action).click();}
     return;
   }
   const entry=Object.entries(viewNames).find(([,v])=>v[1]===e.key);

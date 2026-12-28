@@ -43,7 +43,7 @@ export function supportsPatcherParameter(effect,index){
     case 'Fruity Stereo Enhancer':return effect.type==='stereoMatrix'&&index===2&&validArray(effect.raw,6)&&effect.raw[0]===0&&effect.raw[3]===0&&effect.raw[5]===0;
     case 'Fruity Stereo Shaper':return ['patcherGain','stereoMatrix'].includes(effect.type)&&[1,2].includes(index)&&validArray(effect.raw,8)&&effect.raw[0]===0&&effect.raw[3]===0&&effect.raw.slice(4).every((v,i)=>v===[0,0,0,1][i]);
     case 'Fruity Soft Clipper':return effect.type==='softClipper'&&[0,1].includes(index);
-    case 'Fruity Parametric EQ 2':return effect.type==='parametricEQ'&&[7,13].includes(index)&&validArray(effect.raw?.activeParams,36)&&Array.isArray(effect.bands)&&effect.bands.length===7;
+    case 'Fruity Parametric EQ 2':return effect.type==='parametricEQ'&&Number.isInteger(index)&&index>=7&&index<=13&&validArray(effect.raw?.activeParams,36)&&Array.isArray(effect.bands)&&effect.bands.length===7;
     case 'Fruity Limiter':return effect.type==='sidechainCompressor'&&[0,2].includes(index)&&validArray(effect.rawDynamics,19)&&effect.rawDynamics[0]===7;
     case 'Fruity Flanger':return effect.type==='patcherModulation'&&effect.algorithm==='flanger'&&[0,1,2,4,6].includes(index)&&validArray(effect.raw,12)&&effect.raw[5]===0;
     case 'Fruity Chorus':return effect.type==='patcherModulation'&&effect.algorithm==='chorus'&&[0,1,3,4,5].includes(index)&&validArray(effect.raw,12)&&effect.raw.slice(6,10).every(v=>v===0)&&effect.raw[11]>256;

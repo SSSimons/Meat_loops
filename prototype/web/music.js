@@ -6,6 +6,36 @@ export const noteName = key => ['C','C♯','D','D♯','E','F','F♯','G','G♯',
 export const frequency = key => 440 * 2 ** ((key - 69) / 12);
 export const ticksToSeconds = (ticks, project) => ticks / project.ppq * 60 / project.bpm;
 
+// The default MIDI pitch wheel range is two semitones. RPN 0 can change it.
+function applyMidiBends(notes,{channel,controls}){
+  let msb=127,lsb=127,range=2,cents=0,work=0;
+  const bends=[];
+  for(const [tick,kind,a,b] of controls){
+    if(kind===11){
+      if(a===101)msb=b;
+      if(a===100)lsb=b;
+      if(!msb&&!lsb&&a===6)range=b;
+      if(!msb&&!lsb&&a===38)cents=b;
+    }
+    if(kind===14)bends.push({tick,value:((b*128+a)-8192)/8192*(range+cents/100)});
+  }
+  if(!bends.length)return;
+  for(const note of notes){
+    if(note.channel!==channel||note.expression.length!==1)continue;
+    let lo=0,hi=bends.length;
+    while(lo<hi){const mid=(lo+hi)>>1;if(bends[mid].tick<=note.start)lo=mid+1;else hi=mid;}
+    const base=note.expression[0].pitch;
+    if(lo)note.expression[0].pitch+=bends[lo-1].value;
+    for(let i=lo;i<bends.length&&bends[i].tick<note.start+note.length;i++){
+      if(++work>200000)throw new Error('MIDI · Pitch Bend');
+      const prev=note.expression.at(-1),{tick,value}=bends[i];
+      if(tick>prev.tick+1)note.expression.push({...prev,tick:tick-1});
+      if(tick===prev.tick)prev.pitch=base+value;
+      else note.expression.push({...prev,tick,pitch:base+value});
+    }
+  }
+}
+
 export function planProject(project, mode='pattern', patternId=1) {
   let events=[];
   const channels = new Map(project.channels.map(c => [c.id,c]));
@@ -17,7 +47,11 @@ export function planProject(project, mode='pattern', patternId=1) {
     if(![natural,start,length,offset].every(Number.isFinite)||natural<=0||offset<0||offset>project.ppq*100000)throw new Error('Некорректная длина или смещение клипа.');
     // Jump directly to repeats intersecting the clip, including long note tails.
     // Bound examined notes too: silent/empty repeats must not freeze the page.
-    if(!articulated.has(pattern.id))articulated.set(pattern.id,articulate(pattern.notes,channels,project.ppq));
+    if(!articulated.has(pattern.id)){
+      const played=articulate(pattern.notes,channels,project.ppq);
+      if(pattern.midi)applyMidiBends(played,pattern.midi);
+      articulated.set(pattern.id,played);
+    }
     for(const note of articulated.get(pattern.id)) {
       if(++work>1000000)throw new Error('Слишком сложная аранжировка для одного прохода.');
       if(note.velocity<=0||!channels.has(note.channel))continue;
@@ -40,7 +74,7 @@ export function planProject(project, mode='pattern', patternId=1) {
       end=Math.max(end,clip.start+clip.length);
       if(clip.muted===true)continue;
       if(clip.kind==='pattern' && patterns.has(clip.ref)) addPattern(patterns.get(clip.ref),clip.start,clip.length,clip.offset||0);
-      if(clip.kind==='audio' && channels.has(clip.ref)) events.push({type:'audio',channel:clip.ref,tick:clip.start,duration:clip.length,key:channels.get(clip.ref).rootKey??60,velocity:100,pan:0,offsetTicks:0,clipEnd:clip.start+clip.length,sourceOffsetSeconds:clip.sourceOffsetSeconds??0,...(clip.sourceEndSeconds!=null?{sourceEndSeconds:clip.sourceEndSeconds}:{}),audioGain:clip.audioGain??1,fadeInSeconds:clip.fadeInSeconds??0,fadeOutSeconds:clip.fadeOutSeconds??0});
+      if(clip.kind==='audio' && channels.has(clip.ref)) events.push({type:'audio',channel:clip.ref,tick:clip.start,duration:clip.length,key:channels.get(clip.ref).rootKey??60,velocity:100,pan:0,offsetTicks:0,clipEnd:clip.start+clip.length,sourceOffsetSeconds:clip.sourceOffsetSeconds??0,...(clip.sourceEndSeconds!=null?{sourceEndSeconds:clip.sourceEndSeconds}:{}),...(clip.audioRate!=null?{audioRate:clip.audioRate}:{}),...(clip.sourceSecondsPerBeat!=null?{sourceSecondsPerBeat:clip.sourceSecondsPerBeat}:{}),audioGain:clip.audioGain??1,fadeInSeconds:clip.fadeInSeconds??0,fadeOutSeconds:clip.fadeOutSeconds??0});
     }
   } else {
     const pattern=patterns.get(patternId)||project.patterns[0];
@@ -107,3 +141,19 @@ export function audibleChannels(project) {
 }
 
 export {encodeWav} from './wav-export.js';
+
+// A linear warp segment consumes source seconds per quarter note. In Re-Pitch
+// mode the ratio changes exactly at each tempo step, also after a mid-clip seek.
+export function audioMotion(event,elapsed,available,project,clock){
+  const slope=event.sourceSecondsPerBeat;
+  if(!slope){
+    const rate=event.audioRate??1;
+    return {rate,consumed:elapsed*rate,remainingSeconds:Math.max(0,available/rate-elapsed)};
+  }
+  const start=clock?.secondsAt(event.tick)??0;
+  const tick=clock?clock.tickAt(start+elapsed):event.tick+elapsed*project.bpm*project.ppq/60;
+  const consumed=Math.max(0,(tick-event.tick)/project.ppq*slope);
+  const endTick=event.tick+available/slope*project.ppq;
+  const remainingSeconds=clock?clock.between(tick,endTick):(available-consumed)/slope*60/project.bpm;
+  return {rate:slope*(clock?.bpmAt(tick)??project.bpm)/60,consumed,remainingSeconds:Math.max(0,remainingSeconds),tick};
+}

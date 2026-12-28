@@ -17,6 +17,7 @@ import {createWaveShaper} from './waveshaper-voice.js';
 import {normalizeStrollEffect,strollEffectMemoryBytes,strollEffectTailSeconds} from './stroll-effects-dsp.js';
 import {createStrollEffect} from './stroll-effects-voice.js';
 import {DELAY3_CONTROLS} from './delay3-color.js';
+import {XY_TYPES,XY_CONTROLS,normalizeXY,xyMemoryBytes,xyTailSeconds} from './effector-dsp.js';
 import {normalizeConvolver,createConvolver,convolverMemoryBytes} from './convolver-voice.js';
 import {normalizeSpreader,spreaderMemoryBytes,spreaderTailSeconds} from './spreader-dsp.js';
 import {createSpreader} from './spreader-voice.js';
@@ -60,6 +61,8 @@ import {normalizeEmphasis,emphasisLatencySamples,emphasisMemoryBytes} from './em
 import {createNightClassic} from './night-classic-voice.js';
 import {DELAY2_FIELDS,delay2ControlValue,delay2NormalizedValue,balanceVolume,normalizedBalanceVolume} from './classic-fx-controls.js';
 const independentEffects={
+  ...Object.fromEntries(XY_TYPES.map(type=>[type,{normalize:normalizeXY,controls:XY_CONTROLS,
+    memory:xyMemoryBytes,tail:xyTailSeconds,create:createStrollEffect}])),
   equo:{normalize:normalizeEquo,memory:()=>4096,tail:()=>.5,create:createNightClassic},
   fruitySqueeze:{normalize:normalizeSqueeze,memory:()=>128,tail:()=>.5,create:createNightClassic},
   emphasis:{normalize:normalizeEmphasis,memory:emphasisMemoryBytes,latency:emphasisLatencySamples,create:createNightClassic},
@@ -232,7 +235,7 @@ export function eqResponse(raw,frequency,sampleRate=48000){
 }
 
 export function createEffectChain(context,raw,destination,options={}){
-  const effects=normalizeMasterEffects(Array.isArray(raw)?raw.map(e=>['delay2','delay3','delayBank','effectorTrans'].includes(e?.type)&&Number.isFinite(options.bpm)?{...e,bpm:options.bpm}:e):raw),nodes=[],bindings=[],detectors=[],transports=[],midiReceivers=[],controllerOutputs=[],resets=[],dynamicsControls=[],nightControls=[],processorErrors=[],patcherChains=[],patcherParameters=[],patcherControls=[];
+  const effects=normalizeMasterEffects(Array.isArray(raw)?raw.map(e=>['delay2','delay3','delayBank','effectorTrans',...XY_TYPES].includes(e?.type)&&Number.isFinite(options.bpm)?{...e,bpm:options.bpm}:e):raw),nodes=[],bindings=[],detectors=[],transports=[],midiReceivers=[],controllerOutputs=[],resets=[],dynamicsControls=[],nightControls=[],processorErrors=[],patcherChains=[],patcherParameters=[],patcherControls=[];
   const memoryBudget=options.nightMemoryBudget||{used:0,limit:64*1024*1024};
   let ownMemoryBytes=0,ownImpulseBytes=0,disposed=false;
   const dispose=()=>{
@@ -280,6 +283,7 @@ export function createEffectChain(context,raw,destination,options={}){
       const graph=createPatcherGraph(context,effect.graph,{createChain:createEffectChain,
         latencyOf:e=>effectChainLatency([e],context.sampleRate),chainOptions:{...options,nightMemoryBudget:memoryBudget},controlProgram,macroKey:macro=>key(macro.key)});
       patcherChains.push(graph);processed.connect(graph.input);processed=graph.output;
+      for(const d of graph.detectors)detectors.push({...d,slot:effect.slot,offsetSamples:before+(d.offsetSamples||0)});
       bindings.push(...graph.bindings);patcherControls.push({slot:effect.slot,graph,program:controlProgram});
       for(const transport of graph.transports){transport.vitalOffsetSamples=(transport.vitalOffsetSamples||0)+before;transports.push(transport);}
       resets.push(()=>graph.resetState());effect.patcherDiagnostics=graph.diagnostics;effect.snapshotExecutable=graph.plan.executable;
@@ -352,7 +356,9 @@ export function createEffectChain(context,raw,destination,options={}){
       resets.push(()=>processor.port.postMessage({type:'seek'}));
       for(const name of nightFxParameters(effect.type)){
         const value=Number(effect[name]);processor.parameters.get(name).value=value;
-        const [,min,max]=NIGHT_FX_CONTROLS[effect.type][name];
+        // Original Reeverb stores linear 0..1 levels. Reeverb 2 has a wider gain range.
+        const legacyLevel=effect.type==='reeverb2'&&effect.name==='Fruity Reeverb'&&['dry','wetLevel'].includes(name);
+        const [,min,max]=legacyLevel?[null,0,1]:NIGHT_FX_CONTROLS[effect.type][name];
         bindings.push({keys:[key(name)],defaults:[(value-min)/(max-min)],param:processor.parameters.get(name),convert:v=>min+(max-min)*clip(v[0],0,1)});
       }
       nightControls.push({slot:effect.slot,processor,signature:JSON.stringify(effect),type:effect.type,reservedMemory});
@@ -451,6 +457,7 @@ export function createEffectChain(context,raw,destination,options={}){
 
 export function effectLatencySamples(effect,rate){return effect.type==='patcher'?planPatcherGraph(preparePatcherControlledGraph(effect.graph,compilePatcherControls(effect.graph)),e=>effectChainLatency([e],rate)).latencySamples:Object.hasOwn(independentEffects,effect.type)?(independentEffects[effect.type].latency?.(effect,rate)||0):effect.type==='sidechainCompressor'?dynamicsLatencySamples(effect,rate):NIGHT_FX_TYPES.has(effect.type)?nightFxLatencySamples(effect,rate):0;}
 function effectTail(effect,insert,targets){
+  if(effect.type==='effectorReverb'&&(effect.modX!==.5||targets?.has(targetKey({scope:'effect',id:insert,slot:effect.slot,parameter:'x'}))))return xyTailSeconds({...effect,x:1});
   if(effect.type==='delayBank'&&(targets?.has(targetKey({scope:'tempo',parameter:'bpm'}))||
     targets?.has(targetKey({scope:'effect',id:insert,slot:effect.slot,parameter:'feedbackLevel'}))))return 60;
   if(effect.type==='delay2'&&(['feedback','delayBeats','stereoOffset'].some(parameter=>targets?.has(targetKey({scope:'effect',id:insert,slot:effect.slot,parameter})))||targets?.has(targetKey({scope:'tempo',parameter:'bpm'}))))return 60;

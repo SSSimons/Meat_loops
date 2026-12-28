@@ -1,6 +1,40 @@
 import {StrollEffectKernel} from './stroll-effects-dsp.js';
 import {DELAY3_CONTROLS} from './delay3-color.js';
+import {EffectorKernel,XY_CONTROLS} from './effector-dsp.js';
 const delayFields=Object.keys(DELAY3_CONTROLS);
+class EffectorProcessor extends AudioWorkletProcessor{
+  static get parameterDescriptors(){
+    return ['beat',...Object.keys(XY_CONTROLS)].map(name=>({name,defaultValue:0,minValue:0,
+      maxValue:name==='beat'?1e8:1,automationRate:'k-rate'}));
+  }
+  constructor(options){
+    super();
+    this.kernel=new EffectorKernel(options.processorOptions.effect,sampleRate);
+    this.port.onmessage=({data})=>{
+      if(data?.type==='seek')this.kernel?.reset();
+      if(data?.type==='dispose')this.kernel=null;
+    };
+  }
+  process(inputs,outputs,params){
+    const kernel=this.kernel;
+    if(!kernel)return false;
+    const [l,r]=outputs[0],left=inputs[0]?.[0],right=inputs[0]?.[1]??left;
+    if(!l)return true;
+    kernel.beginBlock(params.beat[0],params.x[0],params.y[0],params.mix[0]);
+    for(let i=0;i<l.length;i++){
+      const pair=kernel.process(left?.[i]||0,right?.[i]||0);
+      if(!Number.isFinite(pair[0])||!Number.isFinite(pair[1])){
+        l.fill(0);r?.fill(0);
+        this.port.postMessage({type:'dsp-error',message:'Non-finite Effector output'});
+        this.kernel=null;
+        return false;
+      }
+      l[i]=pair[0];if(r)r[i]=pair[1];
+    }
+    return true;
+  }
+}
+registerProcessor('ml-effector-xy',EffectorProcessor);
 class StrollEffectsProcessor extends AudioWorkletProcessor{
   static get parameterDescriptors(){return [
     {name:'beat',defaultValue:0,minValue:0,maxValue:1e8},

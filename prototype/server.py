@@ -34,6 +34,7 @@ from audio_formats import browser_audio
 ROOT=Path(__file__).resolve().parent
 APP_VERSION=json.loads((ROOT/'web/app-version.json').read_text(encoding='utf8'))['version']
 FST_IMPORT_PATHS=frozenset(('/api/effects/import-fst','/api/instruments/import-fst','/api/mixer/import-fst'))
+PROJECT_EXTS={'.flp','.flm','.als'}
 PROJECT_PATH='/api/import-path'
 PACK_PATH='/api/library/import-path'
 LIBRARY_ROOT=ROOT/'library'
@@ -75,7 +76,7 @@ def local_imports(paths):
         target=source.expanduser().resolve(strict=True)
         if target.is_dir():
             route=PACK_PATH
-        elif target.is_file() and target.suffix.lower() in ('.flp','.fsc'):
+        elif target.is_file() and target.suffix.lower() in PROJECT_EXTS|{'.fsc'}:
             route=PROJECT_PATH
         elif target.is_file() and target.suffix.lower() in AUDIO_EXTS|{'.zip'}:
             route=PACK_PATH
@@ -99,11 +100,11 @@ def index_pack(path,label=None,persist=True):
     files=[path] if path.is_file() else path.rglob('*')
     rows=[]
     for p in files:
-        if p.is_file() and p.suffix.lower() in AUDIO_EXTS|{'.flp','.fsc'} and p.resolve().is_relative_to(path if path.is_dir() else path.parent):
+        if p.is_file() and p.suffix.lower() in AUDIO_EXTS|PROJECT_EXTS|{'.fsc'} and p.resolve().is_relative_to(path if path.is_dir() else path.parent):
             if len(rows)>=10000:raise ValueError('Пак ограничен 10 000 звуками.')
             identity=asset_token(p.resolve())
             rows.append(dict(id=identity,name=p.stem,filename=p.name,path=str(p.resolve()),relative=str(p.relative_to(path)) if path.is_dir() else p.name,
-                             kind='score' if p.suffix.lower()=='.fsc' else 'project' if p.suffix.lower()=='.flp' else 'sample',pack=token,packName=label or path.stem))
+                             kind='score' if p.suffix.lower()=='.fsc' else 'project' if p.suffix.lower() in PROJECT_EXTS else 'sample',pack=token,packName=label or path.stem))
     if not rows:raise ValueError('Нет WAV, OGG, FLAC, MP3, AIFF, M4A или WavPack.')
     if persist and not path.is_relative_to(state().ROOT):
         if sum(Path(r['path']).stat().st_size for r in rows)>256*1024*1024:raise ValueError('Импортируемый пак больше 256 МБ. Разделите его на части.')
@@ -287,8 +288,80 @@ def enrich(project, source_dir=None):
     return project
 
 
+def library_impulse_resolver():
+    # Bound expansion even for repeated short references. Never expand a project
+    # path on the host. A shared IR directory must be selected by the operator.
+    remaining=16*1024*1024
+    local=state()
+    root=local.ROOT.resolve()
+    shared=getattr(local,'preinstalled',None)
+    if shared:shared=Path(shared).resolve()
+    folders=[root/'runtime'/'impulses']
+    if shared:folders.append(shared/'impulses')
+    by_name=None
+    cache={}
+
+    def lookup(key):
+        nonlocal by_name
+        digest=hashlib.sha256(key.encode('utf-8')).hexdigest()
+        for folder in folders:
+            path=folder/(digest+'.wav')
+            if path.is_file() and path.resolve()==path:return path
+
+        # Catalog paths belong to the current workspace or its shared pack.
+        if by_name is None:
+            by_name={}
+            for row in local.catalog:
+                if row['kind']=='sample':
+                    by_name.setdefault(row['filename'].casefold(),set()).add(row['path'])
+        matches=by_name.get(key.rsplit('/',1)[-1],())
+        if len(matches)!=1:return None
+        path=Path(next(iter(matches))).resolve()
+        if path.suffix.lower() not in ('.wav','.wv'):return None
+        if path.is_relative_to(root) or shared and path.is_relative_to(shared):return path
+        return None
+
+    def resolve(key):
+        nonlocal remaining
+        if remaining<44:return None
+        key=key.casefold()
+        limit=min(remaining,4*1024*1024)
+        if key not in cache:
+            if len(cache)>=128:return None
+            cache[key]=None
+            try:
+                path=lookup(key)
+                if not path or path.stat().st_size>limit:return None
+                if path.suffix.lower()=='.wv':
+                    with path.open('rb') as stream:header=stream.read(32)
+                    if len(header)!=32 or header[:4]!=b'wvpk':return None
+                    frames=int.from_bytes(header[12:16],'little')
+                    channels=1 if header[24]&4 else 2
+                    if not frames or 44+frames*channels*4>limit:return None
+                    wave=asset_audio(path)[0]
+                else:
+                    with path.open('rb') as stream:wave=stream.read(limit+1)
+                if len(wave)<=limit:cache[key]=wave
+            except (OSError,ValueError,RuntimeError,subprocess.TimeoutExpired):
+                return None
+        wave=cache[key]
+        if not wave or len(wave)>limit:return None
+        remaining-=len(wave)
+        return wave
+    return resolve
+
+
 def import_source(data, name, path=None):
-    project=enrich(parse_project(data,name),path.parent if path else None)
+    if name.lower().endswith('.flm'):
+        from flm_import import import_flm
+        return import_flm(data,name)
+    if name.lower().endswith('.als'):
+        from als_import import import_als
+        return import_als(data,name)
+    if name.lower().endswith('.zip'):
+        from flp_package import import_package
+        return import_package(data)
+    project=enrich(parse_project(data,name,impulse_resolver=library_impulse_resolver()),path.parent if path else None)
     return project
 
 
@@ -480,11 +553,12 @@ class Handler(BaseHTTPRequestHandler):
                 if p.stat().st_size>MAX_BYTES:return self.reply({'error':'Сэмпл больше 64 МБ.'},413)
                 audio, mime=(p.read_bytes(),None) if q.get('container')==['original'] else asset_audio(p)
                 return self.reply(audio,mime=mime or mimetypes.guess_type(p.name)[0] or 'application/octet-stream')
-            names={'/mixer-test.html':'mixer-test.html','/mixer-test.js':'mixer-test.js','/mixer-worklet.js':'mixer-worklet.js','/feedback-dsp.js':'feedback-dsp.js','/insert-eq.js':'insert-eq.js','/insert-eq-dsp.js':'insert-eq-dsp.js','/insert-eq-worklet.js':'insert-eq-worklet.js','/motion-worklet.js':'motion-worklet.js','/dynamics-dsp.js':'dynamics-dsp.js','/sidechain-test.html':'sidechain-test.html','/sidechain-test.js':'sidechain-test.js','/automation-test.html':'automation-test.html','/automation-test.js':'automation-test.js','/automation.js':'automation.js','/automation-editor.js':'automation-editor.js','/articulation.js':'articulation.js','/mixer-editor.js':'mixer-editor.js','/mixer-routing.js':'mixer-routing.js','/dsp-test.html':'dsp-test.html','/dsp-test.js':'dsp-test.js','/sampler.js':'sampler.js','/sampler-editor.js':'sampler-editor.js','/clipper-dsp.js':'clipper-dsp.js','/clipper-worklet.js':'clipper-worklet.js','/dsp-context.js':'dsp-context.js','/eq-plot.js':'eq-plot.js','/':'index.html','/app.js':'app.js','/windows.js':'windows.js','/audio.js':'audio.js','/synth.js':'synth.js','/instrument-model.js':'instrument-model.js','/project-test.html':'project-test.html','/project-test.js':'project-test.js','/master-effects.js':'master-effects.js','/mixer.js':'mixer.js','/effect-editor.js':'effect-editor.js','/soft-clipper-editor.js':'soft-clipper-editor.js','/standalone-test.html':'standalone-test.html','/standalone-test.js':'standalone-test.js','/audio-formats.js':'audio-formats.js','/project-schema.js':'project-schema.js','/history.js':'history.js','/bootstrap.js':'bootstrap.js','/music.js':'music.js','/style.css':'style.css','/audio-test.html':'audio-test.html','/audio-test.js':'audio-test.js','/favicon.ico':None}
-            names.update({'/'+name:name for name in ('classic-fx-controls.js','clip-pitch.js','delay-bank-dsp.js','delay-bank-worklet.js','delay-bank-voice.js','delay2-dsp.js','delay2-voice.js','delay2-worklet.js','motion-dsp.js','sytrus-mango.js')})
+            names={'/mixer-test.html':'mixer-test.html','/mixer-test.js':'mixer-test.js','/mixer-worklet.js':'mixer-worklet.js','/feedback-dsp.js':'feedback-dsp.js','/insert-eq.js':'insert-eq.js','/insert-eq-dsp.js':'insert-eq-dsp.js','/insert-eq-worklet.js':'insert-eq-worklet.js','/motion-worklet.js':'motion-worklet.js','/dynamics-dsp.js':'dynamics-dsp.js','/sidechain-test.html':'sidechain-test.html','/sidechain-test.js':'sidechain-test.js','/automation-test.html':'automation-test.html','/automation-test.js':'automation-test.js','/automation.js':'automation.js','/automation-editor.js':'automation-editor.js','/articulation.js':'articulation.js','/mixer-editor.js':'mixer-editor.js','/mixer-routing.js':'mixer-routing.js','/dsp-test.html':'dsp-test.html','/dsp-test.js':'dsp-test.js','/sampler.js':'sampler.js','/sampler-editor.js':'sampler-editor.js','/clipper-dsp.js':'clipper-dsp.js','/clipper-worklet.js':'clipper-worklet.js','/dsp-context.js':'dsp-context.js','/eq-plot.js':'eq-plot.js','/':'index.html','/app.js':'app.js','/windows.js':'windows.js','/audio.js':'audio.js','/synth.js':'synth.js','/mobile-model.js':'mobile-model.js','/instrument-model.js':'instrument-model.js','/project-test.html':'project-test.html','/project-test.js':'project-test.js','/master-effects.js':'master-effects.js','/mixer.js':'mixer.js','/effect-editor.js':'effect-editor.js','/soft-clipper-editor.js':'soft-clipper-editor.js','/standalone-test.html':'standalone-test.html','/standalone-test.js':'standalone-test.js','/audio-formats.js':'audio-formats.js','/project-schema.js':'project-schema.js','/history.js':'history.js','/bootstrap.js':'bootstrap.js','/music.js':'music.js','/style.css':'style.css','/audio-test.html':'audio-test.html','/audio-test.js':'audio-test.js','/favicon.ico':None}
+            names.update({'/'+name:name for name in ('classic-fx-controls.js','clip-pitch.js','delay-bank-dsp.js','delay-bank-worklet.js','delay-bank-voice.js','delay2-dsp.js','delay2-voice.js','delay2-worklet.js','effector-dsp.js','motion-dsp.js','sytrus-mango.js')})
             names.update({'/'+name:name for name in ('delay3-color.js','wav-stream.js','offline-capture.js','export-tap-worklet.js','wav-export.js','wav-export-ui.js','effect-catalog.js','effect-picker.js','piano-keyboard.js','performance-take.js','performance-ui.js','live-input.js','touch-pan.js','editor-state.js','mobile-ui.js','mobile-layout.js','mobile.css','voice-recorder.js','voice-recorder-ui.js','recording-pcm.js','recorder-worklet.js','extra-effects.js','velocity-lane.js','flex-limiter-presets.js','flex-programs.js','flex-control-laws.js','flex-source-pitch.js','patcher-graph.js','patcher-control-graph.js','patcher-controllers.js','patcher-parameter-laws.js','patcher-primitives.js','patcher-modulation.js','flangus-dsp.js','flangus-voice.js','flangus-worklet.js','waveshaper-dsp.js','waveshaper-voice.js','waveshaper-worklet.js','stroll-effects-dsp.js','stroll-effects-voice.js','stroll-effects-worklet.js','convolver-voice.js','fl-automation-model.js','multiband-compressor-dsp.js','multiband-compressor-worklet.js','multiband-compressor-voice.js','transient-dsp.js','transient-worklet.js','transient-voice.js','fruity-filter-dsp.js','fruity-filter-worklet.js','fruity-filter-voice.js','fast-dist-dsp.js','fast-dist-voice.js','fast-dist-worklet.js','fast-lp-dsp.js','fast-lp-voice.js','fast-lp-worklet.js','peak-controller-dsp.js','peak-controller-voice.js','peak-controller-worklet.js','pitch-shifter-dsp.js','pitch-shifter-voice.js','pitch-shifter-worklet.js','pitcher-dsp.js','pitcher-voice.js','pitcher-worklet.js','love-philter-dsp.js','love-philter-voice.js','love-philter-worklet.js','distructor-dsp.js','distructor-voice.js','distructor-worklet.js','vintage-chorus-dsp.js','vintage-chorus-voice.js','vintage-chorus-worklet.js','stereo-shaper-dsp.js','stereo-shaper-voice.js','stereo-shaper-worklet.js','app-version.json','app-version.js','vintage-phaser-dsp.js','vintage-phaser-voice.js','vintage-phaser-worklet.js','hyperchorus-dsp.js','hyperchorus-voice.js','hyperchorus-worklet.js','spreader-dsp.js','spreader-voice.js','spreader-worklet.js','panomatic-dsp.js','panomatic-voice.js','panomatic-worklet.js','patcher-modulation-worklet.js','flex-limiter.js','flex-limiter-worklet.js','instrument-latency.js','flex-model.js','flex-flattened-profile.js','flex-voice.js','flex-master.js','flex-editor.js','legacy-instrument-adapters.js','transport-display.js','sample-recovery.js','sample-fetch.js','piano-colors.js','night-fx-model.js','night-fx-worklet.js','blood-dsp.js','reverb-dsp.js','maximus-dsp.js','maximus-quality.js','night-fx-test.html','night-fx-test.js','sytrus-dsp.js','sytrus-worklet.js','sytrus-voice.js','sytrus-editor.js','sytrus-test.html','sytrus-test.js')})
             names.update({'/'+name:name for name in ('wave-traveller-dsp.js','wave-traveller-voice.js','wave-traveller-worklet.js','harmor-model.js','equo-dsp.js','squeeze-dsp.js','flex-night-programs.js',
                                                      'emphasis-dsp.js','night-classic-voice.js','night-classic-worklet.js','kepler-model.js')})
+            names.update({'/'+name:name for name in ('als-export.js','project-preview.js','project-transfer.js','project-exchange.js','dawproject.js','dawproject-zip.js','midi-file.js','dawproject-audio.js','flp-export.js')})
             names.update({'/'+name:name for name in ui_language.SCRIPTS})
             if path not in names:return self.reply({'error':'Not found'},404)
             if names[path] is None:return self.reply(b'',mime='image/x-icon')

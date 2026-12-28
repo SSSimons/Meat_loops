@@ -20,26 +20,42 @@ def _gain(raw, divisor):
 
 
 def decode_legacy_reeverb(payload):
-    """Read the original normalized Reeverb state with the neutral color."""
-    if len(payload) != 40:
-        return None
-    raw = struct.unpack('<10f', payload)
-    if any(value != 0 and not 1e-8 <= value <= 1 for value in raw) or round(raw[5] * 4) != 2:
-        return None
-    low_cut = round(19 + raw[0] * 2981)
-    high_cut = round(5 + raw[1] * 216)
-    damping = round(5 + raw[7] * 216)
+    """Legacy normalized presets and versioned mixed-unit mixer states."""
+    if not isinstance(payload,(bytes,bytearray,memoryview)):return None
+    if len(payload)==44:
+        version,*values=struct.unpack('<11i',payload)
+        if version!=1 or any(not 0<=value<={2:250,5:40}.get(index,65536)
+                             for index,value in enumerate(values)):
+            return None
+        raw=[v/{2:250,5:40}.get(i,65536) for i,v in enumerate(values)]
+        predelay=values[2]/1000
+        color=round(values[5]/10)
+        # Legacy integer controls truncate the scaled knob (except Color).
+        quantize=int
+        meta=dict(version=version,parameters=values)
+    elif len(payload)==40:
+        raw=struct.unpack('<10f',payload)
+        if any(value!=0 and not 1e-8<=value<=1 for value in raw) or round(raw[5]*4)!=2:return None
+        predelay=round(raw[2]*250)/1000
+        color=2
+        quantize=round
+        meta={}
+    else:return None
+    low_cut=quantize(19+raw[0]*2981)
+    high_cut=quantize(5+raw[1]*216)
+    damping=quantize(5+raw[7]*216)
+    meta.update(normalized=list(raw),color=('brighter','bright','flat','warm','warmer')[color])
     return dict(
-        type='reeverb2', predelay=round(raw[2] * 250) / 1000, predelayTempo=False,
-        size=round(1 + raw[3] * 99) / 100, diffusion=round(raw[4] * 100) / 100,
-        decay=round(1 + raw[6] * 199) / 10, lowCut=low_cut if low_cut > 19 else 0,
-        highCut=high_cut * 100 if high_cut < 221 else 0,
-        damping=damping * 100 if damping < 221 else 0,
-        bassMultiplier=1, bassCrossover=500, stereo=0, dry=raw[8], early=0, wetLevel=raw[9],
-        modulation=0, modSpeed=0, side=False, raw=dict(normalized=list(raw), color='flat'),
-        implementationStatus='partial',
+        type='reeverb2', predelay=predelay, predelayTempo=False,
+        size=quantize(1+raw[3]*99)/100, diffusion=quantize(raw[4]*100)/100,
+        decay=quantize(1+raw[6]*199)/10, lowCut=low_cut if low_cut>19 else 0,
+        highCut=high_cut*100 if high_cut<221 else 0,
+        damping=damping*100 if damping<221 else 0,
+        bassMultiplier=(.2,.6,1,1.5,3)[color], bassCrossover=500, stereo=0,
+        dry=raw[8], early=0, wetLevel=raw[9], modulation=0, modSpeed=0, side=False,
+        raw=meta, implementationStatus='partial',
         fidelity='decoded-legacy-reeverb-controls-independent-fdn',
-        limitations=['Independent reverb topology and gain curve; replaces the legacy Flat color with an uncolored FDN.'],
+        limitations=['Legacy color controls low-frequency decay. Independent delay network and diffusion, no PCM parity.'],
     )
 
 

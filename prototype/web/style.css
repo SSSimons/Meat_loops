@@ -298,3 +298,67 @@ html:not([data-layout=mobile]){
   @media(max-width:1000px){.workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:205px 200px 360px 182px;overflow:auto}}
   @media(max-height:810px) and (min-width:1001px){.workspace{grid-template-rows:194px minmax(180px,1fr) 156px;overflow:auto}.piano .velocity-lane{height:54px}.piano .panel-bottom{display:none}.mix-strip{gap:2px}.piano-title{padding-block:1px}}
 }
+#saveFormats{width:min(440px,94vw);max-height:90dvh;padding:18px;overflow:auto}
+#saveFormats section{border-top:1px solid #576669;padding-top:14px}
+#saveFormats label{font-weight:600;margin-right:12px}
+#saveFormats select{min-height:36px;max-width:100%}
+#saveFormats p{font-size:13px;margin:6px 0 14px;line-height:1.5;color:#c6d6d9}
+#saveFormats #formatsTitle{overflow-wrap:anywhere}
+#nativeSave,#exchangeSave{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 14px;margin-top:12px}
+#saveFormats button span{font-size:12px;opacity:.85}
+#exchangeStats{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+#exchangeStats span{background:#1e3036;padding:5px 8px;border-radius:4px}
+#exchangeStats .omitted{color:#ffd0a1}
+
+#saveFormats select{margin-bottom:6px}
+
+/* One scroll area keeps project actions reachable on short screens. */
+dialog.project-preview{width:min(810px,96vw);max-width:96vw;max-height:94dvh;padding:18px;border:1px solid #53676d;border-radius:12px;background:#202c31;color:#e5eff0;box-shadow:0 20px 70px #0009;overflow:auto;--label:min(220px,32vw)}
+.project-preview[open]{display:flex;flex-direction:column;gap:12px}
+.project-preview::backdrop{background:#050e13ad}
+.project-preview :is(button,select){min-height:36px;margin:0;max-width:100%}
+.project-preview :is(.pv-header,.pv-transport,.pv-counts,.pv-controls,.pv-actions){display:flex;gap:10px;align-items:center;flex:none}
+.pv-header,.pv-counts{justify-content:space-between}
+.pv-header div{min-width:0}
+.pv-header small{color:#92d7b6;font-size:12px;letter-spacing:1px}
+.pv-header h2{margin:4px 0 0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pvCancel{width:36px;font-size:20px;flex:none}
+#pvSection{width:100%;min-width:0;flex:none;text-overflow:ellipsis}
+.pv-transport{background:#162125;border-radius:8px;padding:8px}
+.pv-transport output{color:#d7e8d1;font:14px monospace}
+#pvPlay{color:#172924;background:#b8eb91;min-width:44px}
+#pvSeek{flex:1;min-width:30px;width:auto;accent-color:#91d6ad;touch-action:pan-y}
+.pv-counts label,.pv-row{display:flex;align-items:center;cursor:pointer;gap:9px}
+.project-preview input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:#5fbb91;margin:0}
+.pv-counts{font-size:13px;padding:0 8px;color:#c3d6d7}
+#pvSummary{text-align:right}
+#midiParts{min-height:92px;max-height:42dvh;overflow:auto;background:#182328;border:1px solid #3c5157;border-radius:7px;overscroll-behavior:contain}
+.pv-row{border-bottom:1px solid #36464b;padding:5px 8px;display:grid;grid-template-columns:18px var(--label) minmax(0,1fr)}
+.pv-row:last-child{border:0}
+.pv-row:focus-within,.pv-row:hover{background:#2c3e44}
+.pv-row:not(:has(:checked)) :is(div,canvas){opacity:.42}
+.pv-row :is(strong,small){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pv-row strong{font-size:13px;color:#dfeeed}
+.pv-row small{color:#9bb4b9;margin-top:3px}
+.pv-row .pv-missing,#pvIssues summary,#pvInfo.error{color:#ffd39e}
+.pv-row canvas{width:100%;height:38px;display:block;cursor:crosshair;background:
+  linear-gradient(to right,transparent calc(var(--pv-position) - 1px),#ffe699 calc(var(--pv-position) - 1px) var(--pv-position),transparent var(--pv-position)),
+  repeating-linear-gradient(to right,#44535866 0 1px,transparent 1px 12.5%),#101c21;border-radius:4px}
+#pvIssues{overflow:auto;max-height:15dvh;min-height:20px;flex:none;font-size:13px}
+#pvIssues summary{cursor:pointer}
+#pvWarnings{overflow-wrap:anywhere;line-height:1.55}
+.pv-controls>select{min-width:0;flex:1}
+#pvInfo{font-size:12px;margin:0;color:#b1c7cb;line-height:1.35;overflow-wrap:anywhere}
+.pv-actions{justify-content:flex-end;flex-wrap:wrap}
+.pv-actions button{white-space:normal;height:auto;padding:8px 14px}
+@media(max-width:600px),(max-height:550px){
+  dialog.project-preview{padding:10px;gap:8px;max-height:96dvh;--label:min(122px,30vw)}
+  .pv-header h2{font-size:16px}
+  .pv-row{gap:6px;padding:5px}
+  .pv-row strong,.pv-counts{font-size:12px}
+  .pv-actions button{font-size:13px;padding:6px;flex:1;min-height:42px}
+  .pv-controls>select{font-size:12px;padding:4px}
+  .project-preview .pv-transport{gap:6px;padding:5px}
+  .pv-transport output{font-size:12px}
+  #midiParts{min-height:64px}
+}

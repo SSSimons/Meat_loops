@@ -1,5 +1,7 @@
+import {mobileTranspose,miniRelease} from './mobile-model.js';
+
 import {createOfflineCapture} from './offline-capture.js';
-import {clamp,ticksToSeconds,planProject,audibleChannels} from './music.js';
+import {clamp,ticksToSeconds,planProject,audibleChannels,audioMotion} from './music.js';
 import {decodeSample,sampleSettings,sampleWindow,sampleReferences,sampleChannelAt,directWaveStereoBalance,prepareSample,scheduleEnvelope,scheduleClipEnvelope,CutGroups} from './sampler.js';
 import {prepareDsp,hasDsp} from './dsp-context.js';
 import {createSynthVoice,normalizeInstrument,instrumentTailSeconds} from './synth.js';
@@ -21,6 +23,13 @@ import {scratchDuration} from './wave-traveller-dsp.js';
 
 export const PAUSE_FADE_SECONDS=2.5;
 const pauseFade=Float32Array.from({length:65},(_,i)=>{const t=i/64;return 1-t*t*(3-2*t);});
+
+function mobileReleaseAt(channel,timelines,endTick){
+  if(channel.instrument?.mobilePatch?.type!==0)return;
+  const lane=timelines?.get(targetKey({scope:'channel',id:channel.id,parameter:'mobileRelease'}));
+  const value=lane?.evaluate(endTick,true);
+  if(Number.isFinite(value))return miniRelease(clamp(value,0,1));
+}
 
 export class AudioEngine {
   constructor() {
@@ -127,7 +136,14 @@ export class AudioEngine {
           maxBufferSeconds:480/minBpm,nightMemoryBudget:harmorMemory,patcherFixedMix:true});
         harmorFx.tailSeconds=effectChainTail(harmorEffects(c.instrument.harmorPatch,minBpm));
       }
-      input.connect(flexMaster?.input||harmorFx?.input||instrumentOutput);afterInstrument=instrumentOutput;installAlignment();
+      let generatorInput=input;
+      if(typeof c.mobileEnabled==='boolean'){
+        const gate=context.createGain();gate.gain.value=Number(c.mobileEnabled);
+        input.connect(gate);nodes.push(gate);generatorInput=gate;
+        buses.bindings.push({keys:[targetKey({scope:'channel',id:c.id,parameter:'mobileEnable'})],
+          defaults:[gate.gain.value],param:gate.gain,convert:v=>Number(v[0]>=.5),atSource:true});
+      }
+      generatorInput.connect(flexMaster?.input||harmorFx?.input||instrumentOutput);afterInstrument=instrumentOutput;installAlignment();
       let toneTail=gain;
       const hpKey=targetKey({scope:'channel',id:c.id,parameter:'highpass'});
       const timbreKey=targetKey({scope:'channel',id:c.id,parameter:'timbre'});
@@ -149,6 +165,22 @@ export class AudioEngine {
       const fx=c.effects||{};delay.delayTime.value=clamp(Number(fx.time??.25),.03,1.5);feedback.gain.value=clamp(Number(fx.feedback??.28),0,.7);wet.gain.value=clamp(Number(fx.delay)||0,0,.7);
       const bus={input,gain,pan,delay,feedback,wet,nodes,context,master:channelDestination,reverb:null,verbWet:null,cutGroups,flexMaster,harmorFx,
         resetAlignment:installAlignment,disconnectAlignment:()=>alignment?.disconnect()};buses.set(c.id,bus);
+      const patch=c.instrument?.engine==='mobile'?c.instrument.mobilePatch:null;
+      const type=patch?.type??(c.kind==='sample'&&Number.isFinite(c.mobileTuning)?1:null);
+      if(type!==null){
+        const bind=(parameter,initial,delta)=>{
+          const key=targetKey({scope:'channel',id:c.id,parameter});
+          if(!targets.has(key))return;
+          const source=context.createConstantSource();source.offset.value=0;bus[parameter]=source;source.start();
+          buses.bindings.push({keys:[key],defaults:[initial],param:source.offset,convert:v=>delta(clamp(v[0],0,1)),atSource:true});
+        };
+        const pitch=type===1?c.mobileTuning:patch.values[type===23?36:type===0?2:28];
+        bind('mobilePitch',pitch,x=>100*(mobileTranspose(type,x)-mobileTranspose(type,pitch)));
+        if(type===0||type===23){
+          const cutoff=patch.values[type===0?9:19];
+          bind('mobileCutoff',cutoff,x=>12360*(x-cutoff));
+        }
+      }
       if(flexMaster){
         const source=context.createConstantSource();source.offset.value=c.instrument.flexPatch.controls.cutoff??.5;source.start();bus.flexCutoff=source;
         if(flexMaster.highpass&&flexMaster.zoneDepth){
@@ -166,7 +198,7 @@ export class AudioEngine {
     const sourceControls=new Set([...buses.values()].filter(b=>b.flexCutoff).map(b=>b.flexCutoff.offset));
     for(const bus of buses.values())if(bus.flexMaster?.highpass)sourceControls.add(bus.flexMaster.highpass.offset);
     for(const binding of graph.bindings||[])binding.latencySeconds=(binding.latencySeconds||0)+offset;
-    for(const binding of buses.bindings)if(!graph.bindings?.includes(binding)&&!sourceControls.has(binding.param))binding.latencySeconds=(binding.latencySeconds||0)+offset;
+    for(const binding of buses.bindings)if(!graph.bindings?.includes(binding)&&!binding.atSource&&!sourceControls.has(binding.param))binding.latencySeconds=(binding.latencySeconds||0)+offset;
     graph.latencySamples+=sourcePlan.latencySamples;
     const transport=graph.scheduleTransport,reset=graph.resetState;
     graph.scheduleTransport=(clock,when,start,end,...rest)=>{
@@ -190,7 +222,19 @@ export class AudioEngine {
     }
     if(bus.verbWet)bus.verbWet.gain.setTargetAtTime(amount,bus.context.currentTime,.015);
   }
-  disconnectBuses(buses=this.buses){for(const b of buses.values()){try{b.flexCutoff?.stop();}catch{}b.flexCutoff?.disconnect();b.flexMaster?.disconnect();b.harmorFx?.disconnect();b.disconnectAlignment?.();for(const n of b.nodes)n.disconnect();}buses.mixerGraph?.disconnect();buses.outputNode?.disconnect();buses.clear();buses.mixerGraph=null;buses.outputNode=null;}
+  disconnectBuses(buses=this.buses){
+    for(const b of buses.values()){
+      for(const src of [b.mobilePitch,b.mobileCutoff,b.flexCutoff]){
+        if(!src)continue;
+        try{src.stop();}catch{}
+        src.disconnect();
+      }
+      b.flexMaster?.disconnect();b.harmorFx?.disconnect();b.disconnectAlignment?.();
+      for(const n of b.nodes)n.disconnect();
+    }
+    buses.mixerGraph?.disconnect();buses.outputNode?.disconnect();buses.clear();
+    buses.mixerGraph=null;buses.outputNode=null;
+  }
   updateMix(project){
     if(!this.context)return;this.setLimiter(project.masterLimiter);const audible=audibleChannels(project),now=this.context.currentTime;
     for(const c of project.channels){
@@ -229,7 +273,7 @@ export class AudioEngine {
     }
     for(const voice of this.voices)if(voice.channel===channel.id&&voice.engine===spec.engine)voice.control.update(params,this.context.currentTime);
   }
-  voice(context,channel,event,when,duration,bus,project,offsetSeconds=0,track=false,clock=null){
+  voice(context,channel,event,when,duration,bus,project,offsetSeconds=0,track=false,clock=null,timelines=null){
     if(channel?.kind==='sample')channel=sampleChannelAt(channel,event.key,event.velocity);
     if(!channel||!bus||duration<=0||event.velocity<=0||channel.kind==='unsupported'||event.type==='audio'&&event.audioGain===0)return;
     if(track&&this.voices.size>=64){const oldest=this.voices.values().next().value;oldest?.control.stop();if(oldest){this.voices.delete(oldest);for(const source of oldest.control.sources)this.nodes.delete(source);}this.diagnostics.stolen++;}
@@ -281,11 +325,25 @@ export class AudioEngine {
       const {start:trimStart,end:trimEnd}=sampleWindow(buffer,settings,event);
       const elapsed=offsetSeconds+(clock?clock.between(event.tick-(event.offsetTicks||0),event.tick):timeTicks(event.offsetTicks||0)),origin=event.expressionOrigin??event.tick;
       const motionPoints=expression?.map(p=>({time:clock?clock.between(event.tick-(event.offsetTicks||0),event.tick-(event.offsetTicks||0)+p.tick-origin):(p.tick-origin)/project.ppq*60/project.bpm,pitch:p.pitch}));
-      const motion=event.type==='audio'?{consumed:elapsed,remainingSeconds:Math.max(0,trimEnd-trimStart-elapsed)}:
+      const motion=event.type==='audio'?audioMotion(event,elapsed,trimEnd-trimStart,project,clock):
         pitchMotion(motionPoints,event.key+((event.finePitch??120)-120)/10,channel.rootKey??60,clamp(Number(channel.pitchCents)||0,-9600,9600),elapsed,Math.max(0,trimEnd-trimStart),elapsed+duration);
-      source.playbackRate.value=rate;if(pitchSource)pitchSource.connect(source.detune);
+      source.playbackRate.value=motion.rate??rate;
+      if(event.sourceSecondsPerBeat&&clock){
+        let low=0,high=clock.changes.length;
+        while(low<high){const mid=(low+high)>>>1;if(clock.changes[mid]<=motion.tick)low=mid+1;else high=mid;}
+        for(let i=low;i<clock.changes.length&&clock.changes[i]<event.clipEnd;i++){
+          const tick=clock.changes[i];
+          source.playbackRate.setValueAtTime(event.sourceSecondsPerBeat*clock.bpmAt(tick)/60,when+clock.between(motion.tick,tick));
+        }
+      }
+      if(pitchSource)pitchSource.connect(source.detune);
+      if(bus.mobilePitch){
+        bus.mobilePitch.connect(source.detune);
+        source.addEventListener('ended',()=>{try{bus.mobilePitch.disconnect(source.detune);}catch{}},{once:true});
+      }
       let offset=trimStart+motion.consumed;
-      const loop=settings.loopRegion||(metadata.loop?{start:metadata.loop.start/buffer.sampleRate,end:metadata.loop.end/buffer.sampleRate}:null);
+      const frames=settings.loopFrames||metadata.loop,rateHz=metadata.sampleRate||buffer.sampleRate;
+      const loop=settings.loopRegion||(frames?{start:frames.start/rateHz,end:frames.end/rateHz}:null);
       if(settings.loop&&loop&&event.type!=='audio'){
         const start=settings.reverse?buffer.duration-loop.end:loop.start;
         const end=settings.reverse?buffer.duration-loop.start:loop.end;
@@ -293,7 +351,7 @@ export class AudioEngine {
         if(source.loop&&offset>=source.loopEnd)offset=source.loopStart+(offset-source.loopStart)%(source.loopEnd-source.loopStart);
       }
       if(offset>=trimEnd||trimEnd<=trimStart){ended();return;}
-      const remaining=event.type==='audio'?(trimEnd-offset):motion.remainingSeconds,env=settings.envelope;
+      const remaining=motion.remainingSeconds,env=settings.envelope;
       const gated=channel.oneShot===false||event.forcedGate||env.enabled||source.loop||event.type==='audio';
       const clipGate=Number.isFinite(event.clipEnd)?timeTicks(event.clipEnd-event.tick)-offsetSeconds:duration;
       const gate=Math.max(0,Math.min(duration,clipGate));
@@ -318,9 +376,14 @@ export class AudioEngine {
       control={sources:[source],stopAt:time=>{if(time<stopTime){stopTime=time;try{source.stop(time);}catch{}}},stop:()=>{try{source.stop();}catch{}},update:()=>{}};
       const remove=bus.cutGroups?.add(control,settings,when,when+life);
       source.addEventListener('ended',()=>{remove?.();source.disconnect();lowpass?.disconnect();ended();},{once:true});
-    }else control=createSynthVoice(context,channel.instrument,event,when,duration,gain,{
+    }else{
+      const spec=channel.instrument,release=mobileReleaseAt(channel,timelines,event.tick+event.duration);
+      const instrument=release===undefined?spec:{...spec,params:{...spec.params,release}};
+      control=createSynthVoice(context,instrument,event,when,duration,gain,{
+      mobilePitch:bus.mobilePitch,mobileCutoff:bus.mobileCutoff,
       noteStartSeconds:clock?clock.between(0,event.tick):ticksToSeconds(event.tick||0,project),
       elapsed:offsetSeconds,onEnded:ended,pitchSource,cutoffSource:bus.flexCutoff,routedHighpass:!!bus.flexMaster?.zoneDepth,pitchCents:channel.pitchCents||0,bpm:project.bpm});
+    }
     if(pitchSource){const stop=control.stop;control.sources.push(pitchSource);control.stop=()=>{stop();try{pitchSource.stop();}catch{}};}
     if(track){entry={channel:channel.id,when,engine:normalizeInstrument(channel.instrument).engine,control};this.voices.add(entry);for(const s of control.sources)this.nodes.add(s);}
     if(event.live&&control&&!control.release){
@@ -398,7 +461,7 @@ export class AudioEngine {
         if(end<=this.fromTick){this.index++;continue;}
         const when=this.startTime+this.clock.between(this.fromTick,start);if(when>until)break;
         if(when<ctx.currentTime-.01)this.diagnostics.late++;
-        this.voice(ctx,c,event,Math.max(ctx.currentTime+.002,when),this.clock.between(start,end),this.buses.get(c.id),project,this.clock.between(event.tick,start),true,this.clock);
+        this.voice(ctx,c,event,Math.max(ctx.currentTime+.002,when),this.clock.between(start,end),this.buses.get(c.id),project,this.clock.between(event.tick,start),true,this.clock,this.timelines);
         this.diagnostics.scheduled++;this.index++;
       }
       const tail=this.buses.mixerGraph;
@@ -585,7 +648,7 @@ export class AudioEngine {
     for(const event of plan.events){
       const c=channelMap.get(event.channel);if(!c||c.midiOut)continue;
       let life=clock.between(event.tick,event.tick+event.duration);
-      if(c.kind==='synth'){const spec=normalizeInstrument(c.instrument);life+=spec.engine==='flex'?flexTailSeconds(spec.flexPatch,spec.params):instrumentTailSeconds(spec);}
+      if(c.kind==='synth'){const spec=normalizeInstrument(c.instrument);life+=spec.engine==='flex'?flexTailSeconds(spec.flexPatch,spec.params):(mobileReleaseAt(c,timelines,event.tick+event.duration)??instrumentTailSeconds(spec));}
       if(c.kind==='sample'&&c.waveTraveller&&event.type!=='audio'){
         const buffer=this.buffer(c),patch=c.waveTraveller.patches[event.key];
         life=buffer&&patch?Math.min(life+patch.releaseMs/1000,scratchDuration(patch,buffer.length,buffer.sampleRate,clock.bpmAt(event.tick))+256/renderRate):0;
@@ -594,13 +657,17 @@ export class AudioEngine {
         const {start:sourceStart,end}=sampleWindow(buffer||{duration:0},s,event);
         const origin=event.expressionOrigin??event.tick,points=expressionForTempo(event,clock)?.map(p=>({time:clock.between(event.tick-(event.offsetTicks||0),event.tick-(event.offsetTicks||0)+p.tick-origin),pitch:p.pitch}));
         const motion=pitchMotion(points,event.key+((event.finePitch??120)-120)/10,selected.rootKey??60,clamp(Number(selected.pitchCents)||0,-9600,9600),clock.between(event.tick-(event.offsetTicks||0),event.tick),Math.max(0,end-sourceStart),life);
-        const natural=event.type==='audio'?Math.max(0,end-sourceStart):motion.remainingSeconds;
+        const natural=event.type==='audio'?audioMotion(event,0,Math.max(0,end-sourceStart),project,clock).remainingSeconds:motion.remainingSeconds;
         life=c.oneShot!==false&&!s.envelope.enabled&&!s.loop&&event.type!=='audio'?natural:Math.min(s.loop?Infinity:natural,life+(s.envelope.enabled&&event.type!=='audio'?s.envelope.release:0));
       }
       seconds=Math.max(seconds,clock.secondsAt(event.tick)+life+.1);
     }
     if(options.tail==='cut')seconds=clock.secondsAt(plan.end);
-    const layout=describeMixer(project.mixer,renderRate,{targets:automationTargets(project)}),latencySamples=layout.compensation.latencySamples+sourceLatencyPlan(project,renderRate).latencySamples;
+    const layout=describeMixer(project.mixer,renderRate,{targets:automationTargets(project)});
+    const stem=options.stem,comp=layout.compensation;
+    const mixerDelay=stem?.kind==='channel'?0:stem?.kind==='insert'?(comp.enabled?comp.output.get(stem.id):0):comp.latencySamples;
+    if(!Number.isInteger(mixerDelay))throw new Error('WAV · Insert');
+    const latencySamples=mixerDelay+sourceLatencyPlan(project,renderRate).latencySamples;
     if(options.tail!=='cut'){
       const minBpm=Math.min(project.bpm,...clock.changes.map(t=>clock.bpmAt(t)));
       const instrumentTail=Math.max(0,...project.channels.filter(c=>c.kind==='synth').map(c=>{
@@ -620,13 +687,24 @@ export class AudioEngine {
     await prepareDsp(context);
     const capture=streamed?await createOfflineCapture(context,options.sink,{frames:outputFrames,skipFrames:latencySamples}):null,destination=capture?.input||context.destination;
     let buses;try{
-    if(project.masterLimiter){const compressor=context.createDynamicsCompressor();compressor.threshold.value=-6;compressor.knee.value=10;compressor.ratio.value=8;compressor.attack.value=.003;master.connect(compressor).connect(destination);}else master.connect(destination);
+    if(!stem&&project.masterLimiter){const compressor=context.createDynamicsCompressor();compressor.threshold.value=-6;compressor.knee.value=10;compressor.ratio.value=8;compressor.attack.value=.003;master.connect(compressor).connect(destination);}else if(!stem)master.connect(destination);
     buses=this.buildBuses(context,project,master);
+    // Keep the entire performance and clock alive. Tap the selected output
+    // before Master so group processing and sidechain keys remain connected.
+    if(stem?.kind==='insert'){
+      const tap=buses.mixerGraph.inserts.get(stem.id);
+      if(!tap||!stem.id)throw new Error('WAV · Insert');
+      tap.output.connect(destination);
+    }else if(stem?.kind==='channel'){
+      const tap=buses.get(stem.id);
+      if(!tap)throw new Error('WAV · Channel');
+      tap.pan.connect(destination);tap.wet.connect(destination);tap.verbWet?.connect(destination);
+    }else if(stem)throw new Error('WAV · Stem');
     scheduleAutomation(buses.bindings||[],timelines,clock,0,0,plan.end);
     buses.mixerGraph?.scheduleTransport?.(clock,0,0,plan.end,project.ppq,plan.midiHarmony);
     const timed=[];
     for(const event of plan.events)if(!channelMap.get(event.channel)?.midiOut)timed.push({event,time:clock.secondsAt(event.tick)});
-    const rendered=await renderOfflineEvents(context,timed,({event,time})=>this.voice(context,channelMap.get(event.channel),event,time,clock.between(event.tick,event.tick+event.duration),buses.get(event.channel),project,0,false,clock),{...options,onBoundary:capture?()=>capture.checkpoint():options.onBoundary});
+    const rendered=await renderOfflineEvents(context,timed,({event,time})=>this.voice(context,channelMap.get(event.channel),event,time,clock.between(event.tick,event.tick+event.duration),buses.get(event.channel),project,0,false,clock,timelines),{...options,onBoundary:capture?()=>capture.checkpoint():options.onBoundary});
       const errors=[...buses.values()].flatMap(b=>[...(b.flexMaster?.errors||[]),...(b.harmorFx?.processorErrors.map(e=>e.message)||[]),...(b.scratchErrors||[])]);if(errors.length)throw new Error('Instrument DSP: '+errors.join('; '));
       if(options.sink){
         if(capture)await capture.finish();

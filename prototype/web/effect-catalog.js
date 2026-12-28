@@ -7,6 +7,7 @@ export const EFFECT_CATALOG=[
  entry('fruityFilter','Filter','Эквалайзеры и фильтры','Low / band / high pass',{cutoff:.65}),
  entry('fastLP','Fast LP','Эквалайзеры и фильтры','Лёгкий резонансный low pass',{cutoff:.8,resonance:.1}),
  entry('bassBoost','Bass Boost','Эквалайзеры и фильтры','Усиление низких частот'),
+ entry('frequencyShifter','Frequency Shifter','Эквалайзеры и фильтры','Сдвиг спектра и обратная связь'),
  entry('frequencySplitter','Frequency Splitter','Эквалайзеры и фильтры','Разделение частотных полос'),
  entry('sidechainCompressor','Compressor / Limiter','Динамика','Компрессор, limiter и gate',{threshold:-18,ratio:4,knee:6,attack:.003,release:.15,ceiling:1,lookahead:.003}),
  entry('maximus','Multiband · Maximus','Динамика','Многополосная динамика и кривые'),
@@ -14,6 +15,10 @@ export const EFFECT_CATALOG=[
  entry('transientProcessor','Transient Processor','Динамика','Управление атакой и затуханием'),
  entry('softClipper','Soft Clipper','Искажение','Мягкое ограничение пиков'),
  entry('fastDist','Fast Dist','Искажение','Кривые A/B и pre/post усиление'),
+ entry('effectorCrusher','Effector · Crusher','Искажение','Sample hold / bit depth',{x:.3,y:.2}),
+ entry('effectorVowel','Effector · Vowel','Модуляция и стерео','Formant XY',{x:.35,y:.45,mix:.25}),
+ entry('effectorTrans','Effector · TRANS','Динамика','Trancer',{releaseControl:.4,depth:.5,rateControl:.625}),
+ entry('effectorReverb','Effector · Reverb','Пространство и задержка','Stereo tank',{x:.6,y:.45,mix:.2}),
  entry('bloodOverdrive','Blood Overdrive','Искажение','Насыщение и окраска'),
  entry('distructor','Distructor','Искажение','Многоступенчатая обработка',{order:[0,1,2,3],modules:Array.from({length:4},(_,i)=>({algorithm:i===0?'softClipper':'bypass',enabled:true,inputGain:1,outputGain:1,mix:1,oversamplingSelector:0,knee:.8,postGain:1}))}),
  entry('waveshaper','WaveShaper','Искажение','Передаточная кривая',{preGain:1,mix:1,postGain:1,oversample:2,points:[{x:0,y:0,tension:0},{x:.5,y:.75,tension:0},{x:1,y:1,tension:0}]}),
@@ -41,7 +46,7 @@ export function catalogEffects(query='',category='',translate=s=>s){
 }
 export function createCatalogEffect(id,bpm=120){
  const item=EFFECT_CATALOG.find(e=>e.id===id);if(!item)throw new Error('Эффект отсутствует в каталоге.');
- const e=normalizeMasterEffects([{...structuredClone(item.preset),type:id,name:item.name,sourcePlugin:item.name,enabled:true,wet:1,...(['delay2','delay3','delayBank'].includes(id)?{bpm}:{})}])[0];
+ const e=normalizeMasterEffects([{...structuredClone(item.preset),type:id,name:item.name,sourcePlugin:item.name,enabled:true,wet:1,...(['delay2','delay3','delayBank'].includes(id)||id.startsWith('effector')?{bpm}:{})}])[0];
  if(e.type!==id)throw new Error('Настройки эффекта не поддерживаются.');
  e.limitations ||= ['Независимая обработка; точное совпадение с DSP FL Studio не подтверждено.'];return e;
 }

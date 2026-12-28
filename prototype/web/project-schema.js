@@ -7,6 +7,7 @@ import {normalizeDirectWaveLowpass,normalizeDirectWaveVoice,sampleSettings,sampl
 import {normalizeInsertEQ} from './insert-eq.js';
 import {DELAY2_FIELDS} from './classic-fx-controls.js';
 import {BANK_LEVELS} from './delay-bank-dsp.js';
+import {XY_TYPES,XY_CONTROLS} from './effector-dsp.js';
 import {DELAY3_CONTROLS} from './delay3-color.js';
 import {normalizeWaveTraveller} from './wave-traveller-dsp.js';
 
@@ -50,6 +51,10 @@ export function validateOwnProject(value){
     }
     c.volume=clamp(number(c.volume),0,1.5);c.pan=clamp(number(c.pan),-1,1);c.rootKey=clamp(Math.round(number(c.rootKey,60)),0,131);
     c.pitchCents=clamp(number(c.pitchCents),-9600,9600);
+    if(c.mobileTuning!=null){
+      if(!Number.isFinite(c.mobileTuning)||c.mobileTuning<0||c.mobileTuning>1)throw new Error('FLM · DirectWave tuning');
+    }
+    if(c.mobileEnabled!=null&&typeof c.mobileEnabled!=='boolean')throw new Error('FLM · Enable');
     if(c.tone!=null){requireObject(c.tone,'channel tone');c.tone={highpass:clamp(number(c.tone.highpass,20),20,20000),timbre:clamp(number(c.tone.timbre,.5),0,1)};}
     if(c.sampleSettings!=null){requireObject(c.sampleSettings,'sampleSettings');if(c.sampleSettings.envelope!=null)requireObject(c.sampleSettings.envelope,'sample envelope');c.sampleSettings=c.sampleMap?.zones?.length?sampleSettingsOverrides(c):sampleSettings(c);}
     if(c.kind==='synth')c.instrument=normalizeInstrument(c.instrument);
@@ -84,12 +89,28 @@ export function validateOwnProject(value){
     if(c.polyphony!=null){requireObject(c.polyphony,'polyphony');c.polyphony={...c.polyphony,mono:c.polyphony.mono===true,portamento:c.polyphony.portamento===true,slideRaw:clamp(number(c.polyphony.slideRaw),0,65535)};}
     if(c.portamentoTicks!=null)c.portamentoTicks=clamp(number(c.portamentoTicks),0,value.ppq*8);
   }
+  const byte=v=>Number.isInteger(v)&&v>=0&&v<128;
+  const midiTick=v=>Number.isInteger(v)&&v>=0&&v<=limit;
+  let midiCount=0;
+  if(value.midiMeta!=null&&(!Array.isArray(value.midiMeta)||value.midiMeta.length>100000||
+    value.midiMeta.some(e=>!Array.isArray(e)||!midiTick(e[0])||![1,2,5,6,7,88,89].includes(e[1])||
+      e.length>1026||e.slice(2).some(v=>!Number.isInteger(v)||v<0||v>255))))throw new Error('MIDI · Meta');
+  for(const c of value.channels){
+    if(c.midiChannel!=null&&(!byte(c.midiChannel)||c.midiChannel>15)||c.midiPort!=null&&!byte(c.midiPort))throw new Error('MIDI · Channel');
+  }
   for(const p of value.patterns){
     requireObject(p,'pattern');
+    if(p.midi!=null){
+      const {channel,controls}=p.midi;
+      if(!ids.has(channel)||!Array.isArray(controls)||(midiCount+=controls.length)>400000||
+        controls.some((e,i)=>!Array.isArray(e)||e.length!==4||!midiTick(e[0])||i&&e[0]<controls[i-1][0]||
+          ![10,11,12,13,14].includes(e[1])||!byte(e[2])||!byte(e[3])))throw new Error('MIDI · CC');
+    }
     if(!Number.isInteger(p.id)||patterns.has(p.id)||!Number.isFinite(p.length)||p.length<1||p.length>limit||!Array.isArray(p.notes))throw new Error('Некорректный паттерн.');
     patterns.add(p.id);p.name=String(p.name||'Pattern').slice(0,150);
     for(const n of p.notes){
       requireObject(n,'note');
+      if(n.midiRelease!=null&&!byte(n.midiRelease)||n.midiGate!=null&&!midiTick(n.midiGate))throw new Error('MIDI · Note Off');
       if(!ids.has(n.channel)||!Number.isFinite(n.start)||n.start<0||n.start>limit||!Number.isFinite(n.length)||n.length<1||n.length>value.ppq*4096||!Number.isInteger(n.key)||n.key<0||n.key>131||!Number.isFinite(n.velocity)||n.velocity<0||n.velocity>128)throw new Error('Некорректная нота.');
       n.pan=clamp(number(n.pan),-1,1);n.finePitch=clamp(number(n.finePitch,120),0,240);n.id='n'+crypto.randomUUID();
       n.flags=clamp(Math.round(number(n.flags)),0,65535);n.slide=n.slide===true||!!(n.flags&8);n.portamento=n.portamento===true;n.colorGroup=clamp(Math.round(number(n.colorGroup)),0,15);
@@ -98,6 +119,10 @@ export function validateOwnProject(value){
   }
   for(const c of value.clips){
     requireObject(c,'clip');c.offset??=0;
+    for(const [key,min,max] of [['audioRate',1/16,16],['sourceSecondsPerBeat',1/1024,60]]){
+      if(c[key]!=null&&(c.kind!=='audio'||!Number.isFinite(c[key])||c[key]<min||c[key]>max))throw new Error('Warp · rate');
+    }
+    if(c.audioRate!=null&&c.sourceSecondsPerBeat!=null)throw new Error('Warp · rate');
     for(const key of ['sourceOffsetSeconds','sourceEndSeconds'])if(c[key]!=null&&
       (c.kind!=='audio'||!Number.isFinite(c[key])||c[key]<0||c[key]>3600))throw new Error('Некорректное смещение аудиоклипа.');
     if(c.sourceEndSeconds!=null&&c.sourceEndSeconds<(c.sourceOffsetSeconds??0))throw new Error('Конец аудиоклипа раньше начала.');
@@ -136,7 +161,7 @@ export function validateOwnProject(value){
   const target=t=>{
     if(t==null)return null;requireObject(t,'automation target');
     if(t.scope==='tempo'&&t.parameter==='bpm')return {scope:'tempo',parameter:'bpm'};
-    if(t.scope==='channel'&&ids.has(t.id)&&(['volume','pan','highpass','timbre'].includes(t.parameter)||t.parameter==='flexCutoff'&&value.channels.find(c=>c.id===t.id)?.instrument?.engine==='flex'))return {scope:t.scope,id:t.id,parameter:t.parameter,...(t.approximate?{approximate:true}:{})};
+    if(t.scope==='channel'&&ids.has(t.id)&&(['volume','pan','highpass','timbre','mobileEnable','mobilePitch','mobileCutoff','mobileRelease'].includes(t.parameter)||t.parameter==='flexCutoff'&&value.channels.find(c=>c.id===t.id)?.instrument?.engine==='flex'))return {scope:t.scope,id:t.id,parameter:t.parameter,...(t.approximate?{approximate:true}:{})};
     if(t.scope==='insert'&&inserts.has(t.id)&&['volume','pan'].includes(t.parameter))return {scope:t.scope,id:t.id,parameter:t.parameter};
     if(t.scope==='send'&&inserts.has(t.id)&&inserts.has(t.to)&&t.parameter==='amount')return {scope:t.scope,id:t.id,to:t.to,parameter:t.parameter};
     if(t.scope==='effect'&&inserts.has(t.id)&&Number.isInteger(t.slot)){
@@ -155,6 +180,7 @@ export function validateOwnProject(value){
       if(effect?.type==='patcherGain'&&(effect.sourcePlugin||effect.name)==='Fruity Balance'&&t.parameter==='volume')return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect?.type==='delay2'&&DELAY2_FIELDS.includes(t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect?.type==='delayBank'&&BANK_LEVELS.includes(t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
+      if(XY_TYPES.includes(effect?.type)&&typeof t.parameter==='string'&&Object.hasOwn(XY_CONTROLS,t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect?.type==='delay3'&&Object.hasOwn(DELAY3_CONTROLS,t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect?.type==='pitchShifter'&&(t.parameter==='mix'||t.parameter==='pitchCents'&&effect.engine==='granular'||t.parameter==='formantCents'&&effect.engine==='fft'))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};
       if(effect?.type==='pitcher'&&['speed','fineCents','gender'].includes(t.parameter))return {scope:t.scope,id:t.id,slot:t.slot,parameter:t.parameter};

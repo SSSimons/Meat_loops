@@ -23,7 +23,8 @@
 | --- | --- |
 | 🌐 **Im Browser** | Mach Musik, ohne ein Programm auf deinem Computer zu installieren. |
 | 🎹 **Vertraute Oberfläche** | Kanalrack, Pianorolle, Playlist und Mixer. |
-| 📂 **Kompatibilität mit FL Studio** | Importiere unterstützte FLP-, FSC- und FST-Dateien. |
+| 📂 **Kompatibilität mit FL Studio** | Importiere unterstützte FLP-, FLM-, FSC- und FST-Dateien. |
+| 🎧 **Projektvorschau** | Hör dir Spuren an und importiere nur die gewünschten Parts. |
 | 🎚️ **Integrierte Effekte** | Gestalte deinen Sound mit Instrumenten und Audioeffekten. |
 | 📱 **Für Mobilgeräte** | Komponiere auf deinem Smartphone oder Tablet. |
 | 🐳 **Selbst hosten** | Richte dein eigenes Musikstudio mit Docker ein. |
@@ -51,10 +52,20 @@ Lade das Archiv über **Code → Download ZIP** herunter, entpacke es und öffne
 3. **Arrangieren.** Platziere das Pattern per Doppelklick auf eine freie Stelle in der Playlist oder ziehe eine WAV-Datei auf eine Spur. In **SONG** hörst du das ganze Arrangement.
 4. **Mischen und exportieren.** Passe im Mixer die Pegel an und füge über **FX** Effekte hinzu. **Speichern** speichert das bearbeitbare Projekt, **WAV** exportiert den Ton.
 
+## 🆕 Neu in Version 0.99.21
+
+Ziehe ein Projekt zum Vorhören in den Editor. Dein aktuelles Projekt bleibt geöffnet. Wähle Spuren, Patterns oder Szenen, verknüpfe fehlende Samples und füge die Auswahl an der Abspielposition ein.
+
+- **FLM** · Der FLM-Import übernimmt Instrumentenebenen, Drum-Patterns und einen Teil der Automation. Verknüpfe die passenden Samples für samplebasierte Instrumente. Der FLM-Export ist noch nicht verfügbar.
+- **Projektaustausch** · Importiere und exportiere MIDI (SMF 0/1) und DAWproject mit eingebetteten WAV-Dateien. Der FLP-Export ist in der Betaphase, der ALS-Export für Live 11 und 12 ist experimentell.
+- **Abmischen** · Exportiere den Mix als WAV-Datei oder lade ein ZIP mit einer WAV-Datei pro Kanal oder Mixer-Spur herunter. Speichere das Meat Loops-Projekt zur weiteren Bearbeitung.
+
+📋 [Änderungsprotokoll](CHANGELOG.md)
+
 ## 🧩 Architektur
 
 - **Browser** · Der JavaScript-Editor plant die Wiedergabe von Noten und Clips. Web Audio und AudioWorklet übernehmen Synthese, Effekte und Mischung auf deinem Gerät.
-- **Server** · Python, Starlette und Uvicorn liefern die Oberfläche aus, verwalten getrennte Bibliotheken und lesen FLP-Projekte, FSC-Notenfolgen und FST-Presets.
+- **Server** · Python, Starlette und Uvicorn liefern die Oberfläche aus, verwalten getrennte Bibliotheken und lesen FLP / FLM / ALS-Projekte, FSC-Notenfolgen und FST-Presets.
 
 Meat Loops läuft ohne FL Studio oder dessen DLLs. Import und Plug-ins werden teilweise unterstützt, daher kann der Klang abweichen. Die Demo nutzt synthetisch erzeugte Klänge. Füge für andere Projekte eigene Samples hinzu.
 

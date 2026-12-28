@@ -187,6 +187,7 @@
 !prototype/web/stereo-shaper-voice.js
 !prototype/web/stereo-shaper-worklet.js
 !prototype/web/stroll-effects-dsp.js
+!prototype/web/effector-dsp.js
 !prototype/web/stroll-effects-voice.js
 !prototype/web/stroll-effects-worklet.js
 !prototype/web/style.css
@@ -242,3 +243,17 @@
 !prototype/web/lang-pt.js
 !prototype/web/lang-vi.js
 !prototype/web/lang-th.js
+# Project exchange and mobile instruments
+!prototype/als_import.py
+!prototype/flm_import.py
+!prototype/flp_package.py
+!prototype/web/als-export.js
+!prototype/web/dawproject-audio.js
+!prototype/web/dawproject-zip.js
+!prototype/web/dawproject.js
+!prototype/web/flp-export.js
+!prototype/web/midi-file.js
+!prototype/web/mobile-model.js
+!prototype/web/project-exchange.js
+!prototype/web/project-preview.js
+!prototype/web/project-transfer.js

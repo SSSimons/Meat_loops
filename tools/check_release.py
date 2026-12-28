@@ -20,8 +20,14 @@ REVIEWED_IMAGES = {
     "docs/social-preview.png": "ba8be8aafae9d31e3f07c6e1f69c3f48c69ee1962b3613f750e4a7e1ca121919",
 }
 META = {
+    "prototype/tests/dawproject.test.js",
+    "prototype/tests/project-preview.test.js",
+    "prototype/tests/exchange-stems.test.js",
+    "prototype/tests/mobile-model.test.js",
+    "prototype/tests/wav-export.test.js",
+    "prototype/tests/test_project_exchange.py",
     ".gitignore", ".gitattributes", ".dockerignore", "Dockerfile", "compose.yaml",
-    *READMES, *REVIEWED_IMAGES, "LICENSE", "SECURITY.md", "run.py", "tools/check_release.py",
+    *READMES, *REVIEWED_IMAGES, "CHANGELOG.md", "LICENSE", "SECURITY.md", "run.py", "tools/check_release.py",
     ".github/dependabot.yml", ".github/workflows/checks.yml",
     "prototype/tests/test_web_public.py",
     "prototype/tests/test_ui_language.py", "prototype/tests/i18n.test.js",
@@ -68,6 +74,8 @@ def manifest():
             continue
         text = path.read_text(encoding="utf-8")
         if name in READMES:
+            if "](CHANGELOG.md)" not in text:
+                raise ValueError(f"Missing changelog link in {name}")
             for other in READMES - {name}:
                 if f'href="{other}"' not in text:
                     raise ValueError(f"Missing language link in {name}: {other}")

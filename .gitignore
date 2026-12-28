@@ -15,6 +15,7 @@
 !/LICENSE
 !/LICENSE.md
 !/NOTICE
+!/CHANGELOG.md
 !/README.md
 !/README.ru.md
 !/README.tr.md
@@ -226,6 +227,7 @@
 !/prototype/web/stereo-shaper-voice.js
 !/prototype/web/stereo-shaper-worklet.js
 !/prototype/web/stroll-effects-dsp.js
+!/prototype/web/effector-dsp.js
 !/prototype/web/stroll-effects-voice.js
 !/prototype/web/stroll-effects-worklet.js
 !/prototype/web/style.css
@@ -285,3 +287,26 @@
 !/prototype/web/lang-zh-tw.js
 !/prototype/web/lang-zh.js
 !/prototype/web/language.css
+# Project exchange and FL Studio Mobile
+!/prototype/als_import.py
+!/prototype/flm_import.py
+!/prototype/flp_package.py
+!/prototype/web/als-export.js
+!/prototype/web/dawproject-audio.js
+!/prototype/web/dawproject-zip.js
+!/prototype/web/dawproject.js
+!/prototype/web/flp-export.js
+!/prototype/web/midi-file.js
+!/prototype/web/mobile-model.js
+!/prototype/web/project-exchange.js
+!/prototype/web/project-preview.js
+!/prototype/web/project-transfer.js
+!/prototype/tests/dawproject.test.js
+!/prototype/tests/project-preview.test.js
+!/prototype/tests/exchange-stems.test.js
+!/prototype/tests/mobile-model.test.js
+!/prototype/tests/wav-export.test.js
+!/prototype/tests/test_project_exchange.py
+!/.github/ISSUE_TEMPLATE/
+!/.github/ISSUE_TEMPLATE/bug_report.md
+!/CODE_OF_CONDUCT.md

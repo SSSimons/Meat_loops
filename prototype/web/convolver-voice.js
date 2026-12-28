@@ -8,7 +8,7 @@ export function normalizeConvolver(effect){
   if(typeof effect?.impulseWave!=='string'||effect.impulseWave.length>5600000||!/^[A-Za-z0-9+/]*={0,2}$/.test(effect.impulseWave)||
     !Number.isInteger(effect.impulseFrames)||effect.impulseFrames<1||
     !Number.isInteger(effect.impulseRate)||effect.impulseRate<8000||effect.impulseRate>192000||
-    effect.impulseFrames>effect.impulseRate*8||![1,2].includes(effect.impulseChannels)||
+    effect.impulseFrames>effect.impulseRate*10||![1,2].includes(effect.impulseChannels)||
     ![inputSeparation,wetSeparation].every(x=>Number.isFinite(x)&&Math.abs(x)<=1)||
     ![effect.dryGain,effect.wetGain].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1))return null;
   return {...effect,inputSeparation,wetSeparation,type:'convolver',impulseSeconds:effect.impulseFrames/effect.impulseRate,normalizeImpulse:false,approximate:true};

@@ -57,6 +57,13 @@ export function activeMixerInsertIds(specs,edges,sourceInserts){
 
 export function buildMixerGraph(context,mixer,destination,options={}){
   const nodes=[],chains=[],inserts=new Map(),bindings=[],sends=new Map(),resets=[];
+  // Build dynamic EQ and wet controls even when there are no automation clips.
+  const targets=new Set(options.targets);
+  for(const insert of mixer?.inserts||[])for(const effect of insert.effects||[]){
+    if(effect.type==='peakController'&&Array.isArray(effect.controllerLinks))
+      for(const link of effect.controllerLinks)if(link?.target?.scope==='effect')targets.add(targetKey(link.target));
+  }
+  options={...options,targets};
   const {specs,routing,compensation,tailSeconds}=describeMixer(mixer,context.sampleRate,options);
   const activeInserts=activeMixerInsertIds(specs,routing.edges,options.sourceInserts);
   let motionCount=0,dynamicsCount=0,reverbCount=0,maximusBytes=0;
@@ -71,7 +78,7 @@ export function buildMixerGraph(context,mixer,destination,options={}){
   const nightMemoryBudget={used:dynamicsCount*context.sampleRate*21,limit:64*1024*1024};
   // The host's convolution partitions scale with sample rate. Bound the
   // whole mixer, including nested Patcher graphs, separately from worklets.
-  const convolutionBudget={used:0,limit:Math.min(160,Math.max(64,80*context.sampleRate/48000))*1024*1024};
+  const convolutionBudget={used:0,limit:Math.min(256,Math.max(64,128*context.sampleRate/48000))*1024*1024};
   if(routing.edges.some(e=>e.feedback)&&!hasDsp(context))throw new Error('Обратные связи требуют AudioWorklet через HTTPS или localhost.');
   const wireDelay=(from,to,frames)=>{
     if(!frames){from.connect(to);return;}
@@ -100,17 +107,37 @@ export function buildMixerGraph(context,mixer,destination,options={}){
     bindings.push({keys:[targetKey({scope:'insert',id:spec.id,parameter:'volume'})],defaults:[normalizedFromGain(gain.gain.value)],param:gain.gain,latencySeconds,convert:v=>gainFromNormalized(v[0])},
       {keys:[targetKey({scope:'insert',id:spec.id,parameter:'pan'})],defaults:[(pan.pan.value+1)/2],param:pan.pan,latencySeconds,convert:v=>Math.max(-1,Math.min(1,v[0]*2-1))});
   }
-  // Controller worklet output is already mapped to the target gain law.
+  // Legacy insert output already uses the fader law. Effect outputs are normalized.
   // AudioParams sum connected signals with their intrinsic value: zero the
   // intrinsic fader and remove its scheduler binding to avoid double gain.
   const controllerBindings=[];
   for(const chain of chains)for(const link of chain.controllerOutputs||[]){
     const target=inserts.get(link.target?.id);
-    if(!target||link.target.scope!=='insert'||link.target.parameter!=='volume')throw new Error('Unknown controller target');
-    if(target.controllerVolume)throw new Error('Multiple controllers target one mixer volume');
-    target.controllerVolume=true;target.gain.gain.value=0;link.node.connect(target.gain.gain,link.output);
     const key=targetKey(link.target);
-    for(let i=bindings.length-1;i>=0;i--)if(bindings[i].keys.includes(key))bindings.splice(i,1);
+    if(link.target.scope==='effect'){
+      // Map the normalized control through the same law as automation clips.
+      // A frequency link can also drive the corresponding biquad Q.
+      const matches=bindings.filter(b=>b.keys[0]===key);
+      if(!target||!matches.length)continue;
+      for(const b of matches){
+        const map=context.createWaveShaper(),values=b.defaults.slice();
+        map.curve=Float32Array.from({length:4097},(_,i)=>{
+          const x=Math.max(0,i/2048-1);
+          values[0]=link.formula==='Input'?x:Math.max(0,1-x*(link.formula==='1-Input*1.6'?1.6:1));
+          return b.convert(values);
+        });
+        nodes.push(map);
+        b.param.value=0;
+        link.node.connect(map,link.output);
+        map.connect(b.param);
+        bindings.splice(bindings.indexOf(b),1);
+      }
+    }else{
+      if(!target||link.target.scope!=='insert'||link.target.parameter!=='volume')throw new Error('Unknown controller target');
+      if(target.controllerVolume)throw new Error('Multiple controllers target one mixer volume');
+      target.controllerVolume=true;target.gain.gain.value=0;link.node.connect(target.gain.gain,link.output);
+      for(let i=bindings.length-1;i>=0;i--)if(bindings[i].keys.includes(key))bindings.splice(i,1);
+    }
     controllerBindings.push({sourceInsert:chain.insertId,target:link.target,formula:link.formula});
   }
   const master=inserts.get(0);
@@ -135,9 +162,9 @@ export function buildMixerGraph(context,mixer,destination,options={}){
   }
   const scheduleTransport=(clock,when,start,end,ppq,midiHarmony)=>{
     const marks=[start,...clock.changes.filter(t=>t>start&&t<end),end];
-    for(const chain of chains)for(const processor of chain.transports||[]){const beat=processor.parameters.get('beat'),bpm=processor.parameters.get('bpm'),at=when+((compensation.enabled?compensation.arrival.get(chain.insertId):0)+(processor.vitalOffsetSamples||0))/context.sampleRate;beat?.cancelScheduledValues(0);bpm.cancelScheduledValues(0);
+    for(const chain of chains)for(const processor of chain.transports||[]){const beat=processor.parameters.get('beat'),bpm=processor.parameters.get('bpm'),at=when+((compensation.enabled?compensation.arrival.get(chain.insertId):0)+(processor.vitalOffsetSamples||0))/context.sampleRate;beat?.cancelScheduledValues(0);bpm?.cancelScheduledValues(0);
       beat?.setValueAtTime(start/ppq,at);
-      for(let i=0;i<marks.length-1;i++){const a=marks[i],b=marks[i+1];bpm.setValueAtTime(clock.bpmAt(a),at+clock.between(start,a));beat?.linearRampToValueAtTime(b/ppq,at+clock.between(start,b));}
+      for(let i=0;i<marks.length-1;i++){const a=marks[i],b=marks[i+1];bpm?.setValueAtTime(clock.bpmAt(a),at+clock.between(start,a));beat?.linearRampToValueAtTime(b/ppq,at+clock.between(start,b));}
     }
     for(const chain of chains)for(const {port,params,offsetSamples} of chain.midiReceivers||[]){
       const arrival=compensation.enabled?compensation.arrival.get(chain.insertId):0;

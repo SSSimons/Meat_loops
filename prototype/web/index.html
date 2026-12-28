@@ -4,7 +4,7 @@
 <body>
   <header class="topbar compact-topbar">
     <div class="brand"><span class="brand-icon"><i></i><i></i><i></i><i></i></span><strong aria-label="Meat Loops">Meat Loops</strong><span class="brand-studio">ML</span><span class="version" aria-label="Версия Meat Loops">—</span></div>
-    <nav aria-label="Файл"><button id="importBtn" aria-label="Открыть FLP / FSC" title="Открыть FLP / FSC или проект Meat Loops">Открыть</button><button id="saveBtn" aria-label="Сохранить проект" title="Сохранить переносимый проект Meat Loops">Сохранить</button><button id="wavBtn" aria-label="Экспорт WAV" title="Экспорт WAV">WAV</button><button id="demoBtn" class="quiet">Демо</button></nav>
+    <nav aria-label="Файл"><button id="importBtn" aria-label="Открыть проект" title="FLP / FLM / ALS / FSC / Meat Loops / MIDI / DAWproject">Открыть</button><button id="saveBtn" aria-label="Сохранить проект" title="Meat Loops / MIDI / DAWproject / FLP / ALS">Сохранить</button><button id="wavBtn" aria-label="Экспорт WAV" title="Экспорт WAV">WAV</button><button id="demoBtn" class="quiet">Демо</button></nav>
     <section class="engine-bar compact-engine" aria-label="Автономный звуковой движок">
       <button id="instrumentBtn" aria-label="Инструмент…" title="Настройки выбранного инструмента">Инструмент</button><button id="voiceBtn" title="Настроить микрофон и записать WAV" aria-label="Запись с микрофона">● REC</button><button id="mixerFxBtn" aria-label="Микшер FX…" title="Эффекты микшера">FX</button>
       <label title="Повторять текущий паттерн или аранжировку"><input id="loopPlayback" type="checkbox" aria-label="Повторять PAT / SONG">Loop</label><label title="Компрессор на Master. Выключен для воспроизведения сэмплов без дополнительного сжатия."><input id="masterLimiter" type="checkbox" aria-label="Компрессор Master">Comp</label>
@@ -25,7 +25,7 @@
   <main>
     <aside class="browser panel">
       <div class="panel-title"><strong>Browser</strong><span class="micro">БИБЛИОТЕКА</span></div>
-      <div class="browser-tabs"><button data-kind="sample" class="active">Звуки</button><button data-kind="score">FSC</button><button data-kind="project">FLP</button></div>
+      <div class="browser-tabs"><button data-kind="sample" class="active">Звуки</button><button data-kind="score">FSC</button><button data-kind="project" title="FLP / FLM / ALS">FLP+</button></div>
       <label class="search"><span>⌕</span><input id="librarySearch" placeholder="Найти в библиотеке…" aria-label="Поиск в библиотеке"></label>
       <div class="pack-controls"><select id="packSelect" aria-label="Набор звуков"><option value="">Все звуки</option></select><button id="addPack" title="Добавить все звуки выбранного пака в Channel rack">＋ пак</button></div>
       <div class="pack-controls"><button id="importPack">Импорт пака…</button><button id="refreshLibrary" aria-label="Обновить библиотеку">↻</button></div>
@@ -62,7 +62,63 @@
   <footer><span id="status">Готово</span><span id="projectStats">Meat Loops / LOCAL STUDIO</span></footer>
   <div id="windowsMenu" class="windows-menu hidden" aria-label="Панели и окна"></div>
   <aside id="reportDrawer" class="drawer hidden" aria-label="Отчёт импорта"><div class="panel-title"><strong>Совместимость проекта</strong><button id="closeReport" class="mini" aria-label="Закрыть отчёт">×</button></div><div id="reportContent"></div></aside>
-  <dialog id="importDialog"><form method="dialog"><div class="dialog-header"><h2>Открыть проект</h2><button class="mini" aria-label="Закрыть">×</button></div><p>FLP / FSC импортируются в музыкальную модель прототипа. Собственные проекты сохраняются как .vital.json.</p><label class="file-drop">Выбрать файл<input id="projectFile" type="file" accept=".flp,.fsc,.json"></label><div class="separator">ИЛИ ПОЛНЫЙ ПУТЬ НА ЭТОМ КОМПЬЮТЕРЕ</div><input id="projectPath" placeholder="C:\Music\Project.flp" aria-label="Полный путь к проекту"><button id="openPath" type="button" class="primary">Открыть по пути</button></form></dialog>
+  <dialog id="midiPicker" class="project-preview" aria-labelledby="previewTitle">
+    <div class="pv-header">
+      <div><small id="previewType"></small><h2 id="previewTitle" translate="no"></h2></div>
+      <button id="pvCancel" type="button" aria-label="Закрыть" autofocus>×</button>
+    </div>
+    <select id="pvSection" aria-label="Предпросмотр" translate="no" hidden></select>
+    <div class="pv-transport">
+      <button type="button" id="pvPlay" aria-label="Воспроизвести">▶</button>
+      <output id="pvTime" translate="no"></output>
+      <input id="pvSeek" type="range" min="0" max="10000" value="0" aria-label="Позиция">
+      <output id="pvLength" translate="no"></output>
+    </div>
+    <div class="pv-counts">
+      <label><input id="pvAll" type="checkbox"><strong id="pvCount"></strong></label>
+      <span id="pvSummary"></span>
+    </div>
+    <div id="midiParts"></div>
+    <button id="pvLocate" type="button" hidden></button>
+    <input id="pvFiles" type="file" multiple hidden accept="audio/*,.wav,.ogg,.mp3,.flac,.aiff,.aif,.m4a">
+    <details id="pvIssues"><summary id="pvIssueTitle"></summary><div id="pvWarnings"></div></details>
+    <div class="pv-controls">
+      <select id="pvTiming" aria-label="Темп">
+        <option value="beats">Сохранить доли</option><option value="seconds">Сохранить секунды</option>
+      </select>
+      <select id="pvOrigin" aria-label="Позиция">
+        <option value="zero">С начала</option><option value="cursor">От курсора</option>
+      </select>
+    </div>
+    <p id="pvInfo" role="status"></p>
+    <div class="pv-actions">
+      <button type="button" value="append" id="pvPiano">＋ Piano Roll</button>
+      <button type="button" value="merge" id="pvMerge">Добавить в проект</button>
+      <button type="button" value="open" class="primary" id="pvOpen">Открыть проект</button>
+    </div>
+  </dialog>
+  <dialog id="saveFormats" aria-labelledby="formatsTitle">
+    <div class="dialog-header"><h2 id="formatsTitle">Сохранить проект</h2><button class="mini" id="closeFormats" aria-label="Закрыть">×</button></div>
+    <button id="nativeSave" class="primary"><strong>Meat Loops</strong> <span>.vital.json</span></button>
+    <p>Сохранить переносимый проект Meat Loops</p>
+    <section>
+      <select id="exchangeType" aria-label="Формат">
+        <option value="dawproject">DAWproject 1.0</option>
+        <option value="als12">ALS · Live 12 · MIDI · Alpha</option>
+        <option value="als11">ALS · Live 11 · MIDI · Alpha</option>
+        <option value="alszip">ALS · Live 12 + WAV · ZIP · Alpha</option>
+        <option value="flpzip">FLP + Audio · ZIP · Beta</option>
+        <option value="flp">FLP · Beta</option>
+        <option value="audio">DAWproject + WAV</option>
+        <option value="midi1">MIDI · SMF 1</option><option value="midi0">MIDI · SMF 0</option>
+      </select>
+      <select id="exchangeScope" aria-label="PAT / SONG"><option value="song">SONG · Playlist</option><option value="pattern">PAT · Piano Roll</option></select>
+      <p id="exchangeInfo"></p>
+      <div id="exchangeStats" aria-live="polite"></div>
+      <button id="exchangeSave"><strong>DAWproject</strong> <span>.dawproject</span></button>
+    </section>
+  </dialog>
+  <dialog id="importDialog"><form method="dialog"><div class="dialog-header"><h2>Открыть проект</h2><button class="mini" aria-label="Закрыть">×</button></div><p>FLP / ALS / FLM (+ ZIP) · FSC · MIDI (.mid, .midi) · Meat Loops (.vital.json) · DAWproject (.dawproject)</p><label class="file-drop">Выбрать файл<input id="projectFile" type="file" accept=".flp,.zip,.als,.flm,.fsc,.json,.dawproject,.mid,.midi"></label><div class="separator">ИЛИ ПОЛНЫЙ ПУТЬ НА ЭТОМ КОМПЬЮТЕРЕ</div><input id="projectPath" placeholder="C:\Music\Project.flp" aria-label="Полный путь к проекту"><button id="openPath" type="button" class="primary">Открыть по пути</button></form></dialog>
   <dialog id="helpDialog"><form method="dialog"><div class="dialog-header"><h2>Управление Meat Loops</h2><button class="mini" aria-label="Закрыть">×</button></div><p><strong>Ноты:</strong> Ctrl+D — копия выделенной ноты или клипа. На телефоне: ⋯ → Копия. Новая нота помнит длину, Velocity и другие параметры последней изменённой ноты канала; список «Длина» задаёт новую длину явно.</p><p><strong>Старт:</strong> выберите отметку на линейке Playlist или Piano roll. Play всегда запускает от неё, Stop возвращает к ней. При паузе счётчик показывает место остановки; пунктирная линия сохраняет отметку старта. Отметки PAT и SONG независимы.</p><p><strong>Окна:</strong> перетащите заголовок, потяните правый нижний угол для изменения размера. − сворачивает, □ разворачивает, × закрывает. Двойной щелчок по заголовку — развернуть/восстановить. Esc закрывает активное окно. Положение и размер сохраняются в этом браузере.</p><p>Открывайте несколько инструментов шестерёнками разных каналов. Справка, FX и импорт не блокируют остальные окна. Кнопка ↗ у рабочей панели открепляет её, ↙ возвращает обратно. Меню «Окна» позволяет упорядочить окна и восстановить расположение.</p><p>Browser автоматически загружает следующие звуки при прокрутке к концу списка — также в отдельном окне. Заголовком можно управлять с клавиатуры: стрелки перемещают, Alt+стрелки меняют размер, Shift уменьшает шаг.</p><p>F5 — Playlist, F6 — Channel rack, F7 — Piano roll, F9 — Mixer. Повторное нажатие или Esc возвращает обзор. В развёрнутом Playlist перетащите паттерн из списка на дорожку. Двойной щелчок по клипу паттерна открывает его ноты.</p><p>Пробел — воспроизведение или пауза. Ctrl+O — открыть проект, Ctrl+S — сохранить, Ctrl+Z / Ctrl+Y — отменить или повторить.</p><p>Channel rack: шаги редактируют ноты текущего паттерна. Выбор канала открывает его Piano Roll. Кнопка ♪ назначает сэмпл выбранному каналу.</p><p>Piano Roll: щелчок добавляет ноту, перетаскивание перемещает, правый край меняет длину. ПКМ или Delete удаляет. Ползунок Velocity меняет выбранную ноту.</p><p>Playlist: двойной щелчок добавляет текущий паттерн. Ноты и клипы перемещаются по выбранной сетке; Alt временно отключает привязку. ПКМ удаляет. PAT играет выбранный паттерн, SONG — клипы аранжировки.</p><p>Meat Loops рассчитывает звук сам. Выберите канал и нажмите «Инструмент…»: Analog, FM, Harmonics или Crosswave; параметры и ноты изменяются во время воспроизведения. Loop повторяет текущий PAT/SONG.</p><p>При импорте FLP известным FL-инструментам назначаются явно обозначенные приближённые инструменты Meat Loops. Нативные DLL FL, оригинальные пресеты и эффекты не исполняются. Файлы FL Studio для запуска не требуются.</p><p>WAV экспортируется из текущего режима; проект с аудиофайлами сохраняется в переносимый .vital.json. Исходные FLP/FSC не перезаписываются.</p></form></dialog>
   <dialog id="packDialog"><form method="dialog"><div class="dialog-header"><h2>Добавить набор звуков</h2><button class="mini" aria-label="Закрыть">×</button></div>
     <p>Папка, ZIP или отдельные WAV, OGG, FLAC, MP3, AIFF, M4A, WV. Импорт добавляет звуки в библиотеку. Кнопка «＋ пак» создаёт каналы в проекте; ноты задаются в Rack / Piano Roll.</p>

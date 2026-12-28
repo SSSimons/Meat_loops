@@ -1,9 +1,9 @@
-ARG PYTHON_IMAGE=python:3-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23
+ARG PYTHON_IMAGE=python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
 FROM ${PYTHON_IMAGE} AS base
 # Alpine security fixes may land before the official Python image is rebuilt.
 RUN apk upgrade --no-cache && apk add --no-cache \
-    'busybox>=1.38.0-r10' 'busybox-binsh>=1.38.0-r10' \
-    'ssl_client>=1.38.0-r10' 'sqlite-libs>=3.54.1-r1'
+    'busybox>=1.38.0-r13' 'busybox-binsh>=1.38.0-r13' \
+    'ssl_client>=1.38.0-r13' 'sqlite-libs>=3.54.1-r1'
 
 FROM base AS builder
 ARG PIP_NO_INDEX=0

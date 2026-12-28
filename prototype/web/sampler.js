@@ -6,6 +6,9 @@ export function sampleSettings(channel){
   const result={};
   for(const key of ['reverse','swapStereo','invertPolarity','removeDC','normalize'])result[key]=typeof raw[key]==='boolean'?raw[key]:imported[key]===true;
   result.loop=typeof raw.loop==='boolean'?raw.loop:imported.useLoopPoints===true;
+  const frames=raw.loopFrames;
+  if(frames&&Number.isInteger(frames.start)&&Number.isInteger(frames.end)&&frames.start>=0&&frames.end>frames.start&&frames.end<=2147483647)
+    result.loopFrames={start:frames.start,end:frames.end};
   const loop=raw.loopRegion;
   if(loop&&Number.isFinite(loop.start)&&Number.isFinite(loop.end)&&loop.start>=0&&loop.end>loop.start&&loop.end<=3600)
     result.loopRegion={start:loop.start,end:loop.end};

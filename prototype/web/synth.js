@@ -1,3 +1,4 @@
+import {gmsLevelAt,mobileDefaults,mobileVoice,normalizeMobilePatch} from './mobile-model.js';
 /* Independent instruments; imported parameter data never loads a plugin binary. */
 import {normalizeSytrusPatch,sytrusTailSeconds} from './sytrus-dsp.js';
 import {createSytrusVoice} from './sytrus-voice.js';
@@ -19,6 +20,7 @@ export const IMPORTED_INSTRUMENTS=Object.freeze([
   Object.freeze({id:'flex',name:'ML Spectra · данные FLEX'}),
   Object.freeze({id:'harmor',name:'ML Harmonics · импорт Harmor'}),
   Object.freeze({id:'threeOsc',name:'ML Oscillators · импорт 3x Osc'}),
+  Object.freeze({id:'mobile',name:'ML Mobile · FLM'}),
   Object.freeze({id:'kepler',name:'ML Analog · импорт Kepler'}),
 ]);
 const defaults=Object.freeze({cutoff:7000,resonance:.8,attack:.012,decay:.25,sustain:.65,release:.25,
@@ -41,14 +43,15 @@ export function normalizeInstrument(value={}) {
     return {engine:'flex',preset:'imported-flex',flexPatch:patch,params:normalizeFlexParams(patch,value.params)};
   }
   const preset=PRESETS.find(p=>p.id===value.preset)||PRESETS[0];
-  const sytrus=value.engine==='sytrus',harmor=value.engine==='harmor',threeOsc=value.engine==='threeOsc',kepler=value.engine==='kepler',imported=sytrus||harmor||threeOsc||kepler;
+  const mobile=value.engine==='mobile'?normalizeMobilePatch(value.mobilePatch):null;
+  const sytrus=value.engine==='sytrus',harmor=value.engine==='harmor',threeOsc=value.engine==='threeOsc',kepler=value.engine==='kepler',imported=!!mobile||sytrus||harmor||threeOsc||kepler;
   if(sytrus&&(!value.sytrusPatch||!Array.isArray(value.sytrusPatch.operators)||value.sytrusPatch.operators.length!==6))throw new Error('Для FM6 требуется прочитанный пресет с шестью операторами.');
   if(threeOsc&&(!Array.isArray(value.threeOscPatch?.operators)||value.threeOscPatch.operators.length<1||value.threeOscPatch.operators.length>6))throw new Error('Для 3x Osc требуется прочитанный пресет осцилляторов.');
   const engine=imported||INSTRUMENTS.some(e=>e.id===value.engine)?value.engine:preset.engine;
-  const input={...(imported?{...defaults,cutoff:20000,resonance:.1,drive:0,octave:0,detune:0}:preset.params),...(value.params&&typeof value.params==='object'?value.params:{})};
+  const input={...(imported?{...defaults,cutoff:20000,resonance:.1,drive:0,octave:0,detune:0,...(mobile?mobileDefaults(mobile):{})}:preset.params),...(value.params&&typeof value.params==='object'?value.params:{})};
   const params={
     cutoff:number(input.cutoff,defaults.cutoff,30,20000),resonance:number(input.resonance,defaults.resonance,.1,18),
-    attack:number(input.attack,defaults.attack,.002,4),decay:number(input.decay,defaults.decay,.004,6),
+    attack:number(input.attack,defaults.attack,.002,4),decay:number(input.decay,defaults.decay,.004,mobile?.type===2?114:6),
     sustain:number(input.sustain,defaults.sustain,0,1),release:number(input.release,defaults.release,.008,6),
     detune:number(input.detune,defaults.detune,0,45),modIndex:number(input.modIndex,defaults.modIndex,0,12),
     ratio:number(input.ratio,defaults.ratio,.25,12),drive:number(input.drive,defaults.drive,0,1),
@@ -60,6 +63,7 @@ export function normalizeInstrument(value={}) {
   if(sytrus)return {engine,preset:'imported-sytrus',params,sytrusPatch:normalizeSytrusPatch(value.sytrusPatch)};
   if(harmor)return {engine,preset:'imported-harmor',params,harmorPatch:normalizeHarmorPatch(value.harmorPatch)};
   if(threeOsc)return {engine,preset:'imported-threeOsc',params,threeOscPatch:normalizeSytrusPatch(value.threeOscPatch)};
+  if(mobile)return {engine,preset:'imported-mobile',params,mobilePatch:mobile};
   if(kepler)return {engine,preset:'imported-kepler',params,keplerPatch:normalizeKeplerPatch(value.keplerPatch)};
   return {engine,preset:preset.id,params};
 }
@@ -99,6 +103,29 @@ function distortion(amount) {
 }
 
 /** Caller supplies note velocity/pan and channel volume in destination. */
+// Generated white noise shared by voices in a context. The phase is note-relative.
+const noiseBuffers=new WeakMap();
+function noiseBuffer(ctx){
+  if(!noiseBuffers.has(ctx)){
+    const buffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),data=buffer.getChannelData(0);
+    let state=109;
+    for(let i=0;i<data.length;i++){state=(Math.imul(state,1664525)+1013904223)>>>0;data[i]=state/2147483648-1;}
+    noiseBuffers.set(ctx,buffer);
+  }
+  return noiseBuffers.get(ctx);
+}
+
+function mobileFilter(param,voice,when,elapsed,gate){
+  const {attack,decay,sustain,release,depth}=voice.env;
+  const level=t=>t<attack?t/attack:t<attack+decay?1+(sustain-1)*(t-attack)/decay:sustain;
+  const cents=g=>1200*Math.max(-12,Math.min(12,voice.tracking+depth*g));
+  param.setValueAtTime(cents(level(elapsed)),when);
+  for(const t of [attack,attack+decay])if(t>elapsed&&t<elapsed+gate)
+    param.linearRampToValueAtTime(cents(level(t)),when+t-elapsed);
+  param.linearRampToValueAtTime(cents(level(elapsed+gate)),when+gate);
+  param.linearRampToValueAtTime(cents(0),when+gate+release);
+}
+
 export function createSynthVoice(context,instrument,event,when,gateDuration,destination,options={}) {
   let spec=normalizeInstrument(instrument),p=spec.params;
   const spectralKey=number(event?.key,60,0,131)+(number(event?.finePitch,120,0,240)-120)/10+
@@ -148,7 +175,37 @@ export function createSynthVoice(context,instrument,event,when,gateDuration,dest
     const c=harmonicCoefficients(p.brightness,p.blend,variant,limit);
     source.setPeriodicWave(context.createPeriodicWave(c.real,c.imag));
   }
-  if(spec.engine==='analog') {
+  if(spec.engine==='mobile'){
+    const model=mobileVoice(spec.mobilePatch,key,number(event.velocity,100,0,128));
+    filter.type=model.filter;
+    mobileFilter(filter.detune,model,when,elapsed,gateDuration);
+    options.mobileCutoff?.connect(filter.detune);
+    let pulseWave,carrier;
+    for(const [i,t] of model.voices.entries()){
+      const v=osc(t.wave,t.level,0,i%2?1:-1,t.ratio);
+      options.mobilePitch?.connect(v.source.detune);
+      if(t.pulse){
+        if(!pulseWave){
+          const real=new Float32Array(65),imag=new Float32Array(65);
+          for(let h=1;h<65;h++)real[h]=Math.sin(Math.PI*h*t.pulse)/h;
+          pulseWave=context.createPeriodicWave(real,imag);
+        }
+        v.source.setPeriodicWave(pulseWave);
+      }
+      if(model.fm&&i%2){
+        const depth=own(context.createGain());depth.gain.value=base*model.fm;
+        v.source.connect(depth).connect(carrier.frequency);
+      }else carrier=v.source;
+      if(t.pan){
+        const pan=own(context.createStereoPanner());pan.pan.value=t.pan;v.level.connect(pan).connect(output);
+      }else v.level.connect(output);
+    }
+    if(model.noise){
+      const noise=own(context.createBufferSource()),mix=own(context.createGain());
+      noise.buffer=noiseBuffer(context);noise.loop=true;mix.gain.value=.5*model.noise;
+      noise.connect(mix).connect(output);sources.push(noise);
+    }
+  }else if(spec.engine==='analog') {
     // Three oscillator layers, each with three slightly detuned stereo subvoices.
     for(let layer=0;layer<3;layer++)for(let u=-1;u<=1;u++) {
       const v=osc(layer===2?'sine':p.waveform,layer===2?.095:.125,layer===2?-1:0,u+(layer===1?.24:0));
@@ -175,6 +232,7 @@ export function createSynthVoice(context,instrument,event,when,gateDuration,dest
   }
   function levelAt(time,params) {
     const t=Math.max(0,time-when+elapsed);
+    if(spec.mobilePatch?.type===2)return gmsLevelAt(t,params);
     if(t<params.attack)return t/params.attack;
     if(t<params.attack+params.decay)return 1-(1-params.sustain)*(t-params.attack)/params.decay;
     return params.sustain;
@@ -182,6 +240,20 @@ export function createSynthVoice(context,instrument,event,when,gateDuration,dest
   function scheduleEnvelope(now,old=p) {
     const gain=envelope.gain,start=Math.max(when,now),atGate=levelAt(gateEnd,p);
     gain.cancelScheduledValues(start);
+    if(spec.mobilePatch?.type===2){
+      const attackEnd=when+p.attack-elapsed;
+      const releaseStart=Math.max(start,gateEnd);
+      if(start<gateEnd){
+        gain.setValueAtTime(levelAt(start,old),start);
+        if(start<attackEnd)gain.setTargetAtTime(5,start,p.attack/Math.log(1.25));
+        if(attackEnd<gateEnd)gain.setTargetAtTime(p.sustain,Math.max(start,attackEnd),p.decay/5);
+      }
+      gain.setValueAtTime(atGate*Math.exp(-6*(releaseStart-gateEnd)/p.release),releaseStart);
+      gain.setTargetAtTime(0,releaseStart,p.release/6);
+      const end=Math.max(start+.008,gateEnd+p.release);
+      for(const source of sources)source.stop(end+.015);
+      return;
+    }
     gain.setValueAtTime(now>gateEnd?atGate*Math.max(0,1-(now-gateEnd)/p.release):levelAt(start,old),start);
     const attackEnd=when+p.attack-elapsed,decayEnd=attackEnd+p.decay;
     if(attackEnd>start&&attackEnd<gateEnd)gain.linearRampToValueAtTime(1,attackEnd);
@@ -195,13 +267,14 @@ export function createSynthVoice(context,instrument,event,when,gateDuration,dest
     if(disposed||stopped)return;
     const old=p;p=normalizeInstrument({...spec,params:{...p,...params}}).params;spec={...spec,params:p};
     now=Math.max(when,Number.isFinite(now)?now:when);
+    if(spec.engine==='mobile')set(output.gain,.22*p.gain,now);
     set(filter.frequency,Math.min(p.cutoff,context.sampleRate*.45),now);set(filter.Q,p.resonance,now);
     shaper.curve=distortion(p.drive);
     const f=base*2**p.octave;
     for(const t of tunings) {
       const ratio=t.ratio==='ratio'?p.ratio:t.ratio==='ratio2'?p.ratio*1.5:t.ratio==='ratio3'?p.ratio*2.01:t.ratio;
       set(t.source.frequency,Math.min(context.sampleRate*.45,f*2**t.octave*ratio),now);
-      set(t.source.detune,fine+t.detuneFactor*p.detune,now);
+      set(t.source.detune,fine+(spec.engine==='mobile'?number(options.pitchCents,0,-9600,9600):0)+t.detuneFactor*p.detune,now);
       if(spec.engine==='analog'&&t.octave===0)t.source.type=p.waveform;
       if(spec.engine==='additive')periodic(t.source,0);
     }
@@ -212,6 +285,8 @@ export function createSynthVoice(context,instrument,event,when,gateDuration,dest
   }
   function dispose() {
     if(disposed)return;disposed=true;
+    try{options.mobileCutoff?.disconnect(filter.detune);}catch{}
+    for(const t of tunings)try{options.mobilePitch?.disconnect(t.source.detune);}catch{}
     for(const node of nodes){try{node.disconnect();}catch{}}
   }
   function stop(at=context.currentTime||when) {

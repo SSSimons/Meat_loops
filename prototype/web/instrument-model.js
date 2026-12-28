@@ -64,5 +64,6 @@ export function instrumentLabel(c){
   if(c.kind==='sample'&&c.waveTraveller)return 'ML Scratch · Wave Traveller';
   if(c.kind==='sample')return 'ML Sampler';
   if(c.kind==='unsupported')return 'Инструмент не назначен';
+  if(c.instrument?.engine==='mobile')return 'ML Mobile · '+(c.sourcePlugin||'FLM');
   return [...INSTRUMENTS,...IMPORTED_INSTRUMENTS].find(e=>e.id===normalizeInstrument(c.instrument).engine)?.name||'ML Analog';
 }

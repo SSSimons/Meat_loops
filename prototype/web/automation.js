@@ -55,25 +55,57 @@ export function automationSegments(project,mode,patternId){
   return segments;
 }
 
+// Highest track wins, then latest clip order. Expired entries can remain
+// below a live winner until they reach the root. Each clip enters/leaves once.
+const higher=(a,b)=>a.track>b.track||a.track===b.track&&a.order>b.order;
+function activeSource(rows){
+  const queue=rows.slice().sort((a,b)=>a.start-b.start),heap=[];
+  let next=0,held;
+  return tick=>{
+    while(next<queue.length&&queue[next].start<=tick){
+      const clip=queue[next++];
+      let i=heap.length;
+      while(i>0){
+        const parent=(i-1)>>1;
+        if(!higher(clip,heap[parent]))break;
+        heap[i]=heap[parent];i=parent;
+      }
+      heap[i]=clip;
+    }
+    while(heap.length&&heap[0].end<=tick){
+      const expired=heap[0],last=heap.pop();
+      if(!held||expired.end>held.end||expired.end===held.end&&expired.order>held.order)held=expired;
+      if(!heap.length)break;
+      let i=0;
+      while(2*i+1<heap.length){
+        let child=2*i+1;
+        if(child+1<heap.length&&higher(heap[child+1],heap[child]))child++;
+        if(!higher(heap[child],last))break;
+        heap[i]=heap[child];i=child;
+      }
+      heap[i]=last;
+    }
+    return heap[0]??held;
+  };
+}
+
 export function compileAutomation(segments){
   const grouped=new Map();
   for(const s of segments){if(!grouped.has(s.key))grouped.set(s.key,[]);grouped.get(s.key).push(s);}
   const result=new Map();let work=0;
   for(const [key,rows] of grouped){
     const breaks=new Set();
-    for(const s of rows){breaks.add(s.start);breaks.add(s.end);for(const p of s.points){const t=s.start+p.tick-s.offset;if(t>s.start&&t<s.end)breaks.add(t);}}
-    const times=[...breaks].sort((a,b)=>a-b),intervals=[];
-    for(let i=0;i<times.length-1;i++){
-      const start=times[i],end=times[i+1],mid=(start+end)/2;let winner;
-      for(const s of rows){
-        if(++work>2000000)throw new Error('Слишком сложное наложение automation clips.');
-        if(s.start<=mid&&s.end>mid&&(!winner||s.track>winner.track||s.track===winner.track&&s.order>winner.order))winner=s;
-      }
-      if(!winner){for(const s of rows)if(s.end<=mid&&(!winner||s.end>winner.end||s.end===winner.end&&s.order>winner.order))winner=s;}
-      if(winner)intervals.push({start,end,source:winner,held:winner.end<=mid});
+    for(const s of rows){
+      work+=1+s.points.length;
+      if(work>2000000)throw new Error('Слишком сложное наложение automation clips.');
+      breaks.add(s.start);breaks.add(s.end);
+      for(const p of s.points){const t=s.start+p.tick-s.offset;if(t>s.start&&t<s.end)breaks.add(t);}
     }
-    const last=rows.reduce((a,b)=>a.end>b.end||a.end===b.end&&a.order>b.order?a:b);
-    intervals.push({start:times.at(-1),end:Infinity,source:last,held:true});
+    const times=[...breaks].sort((a,b)=>a-b),intervals=[],sourceAt=activeSource(rows);
+    for(const start of times){
+      const source=sourceAt(start);
+      if(source)intervals.push({start,source,held:source.end<=start});
+    }
     const evaluate=(tick,left=false)=>{
       let lo=0,hi=intervals.length;
       while(lo<hi){const m=(lo+hi)>>>1;if(left?intervals[m].start<tick:intervals[m].start<=tick)lo=m+1;else hi=m;}
