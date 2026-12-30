@@ -105,8 +105,9 @@ def test_public_api_preserves_private_uploads_and_blocks_filesystem_access(tmp_p
         row=uploaded.json()['items'][0]
         asset=a.post('/api/library/open',json={'id':row['id']}).json()['url']
         assert a.get(asset).status_code==200
-        assert b.get('/api/library').status_code==200
-        assert not any(row['filename']=='private.wav' for row in b.get('/api/library').json()['items'])
+        library=b.get('/api/library')
+        assert library.status_code==200
+        assert not any(row['filename']=='private.wav' for row in library.json()['items'])
         assert b.get(asset).status_code==404
         assert b.post('/api/library/open',json={'id':row['id']}).status_code==404
         assert a.post('/api/import-path',json={'path':'/etc/passwd'}).status_code==403

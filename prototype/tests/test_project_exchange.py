@@ -110,6 +110,7 @@ def test_flm_pad_and_audio_package():
         p=server.import_source(raw.getvalue(),'song.zip')
     assert [n['start'] for n in p['patterns'][0]['notes']]==[32,48]
     assert p['clips'][1]['kind']=='audio'
+    assert len(p['channels'])==2
     assert all(c['sampleData'].startswith('data:audio/wav;base64,') for c in p['channels'])
     assert p['report']['samples']['resolved']==2
 

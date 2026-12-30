@@ -76,7 +76,7 @@ test('empty or too large conversions never silently truncate the source',()=>{
   assert.equal(JSON.stringify(project),before);
 });
 
-test('reject bad CRC, truncated records, inconsistent names and oversize XML before use',async()=>{
+test('reject bad CRC, truncated records, inconsistent names and mismatched XML size before use',async()=>{
   const buf=await packDocuments('<Project/>','<MetaData/>').arrayBuffer();
   const central=new DataView(buf).getUint32(buf.byteLength-6,true);
   for(const idx of [30,41,central,central+24]){

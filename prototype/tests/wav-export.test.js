@@ -20,9 +20,19 @@ test('mono merges channels, normalization is optional and input PCM is immutable
  assert.equal(encodeWavDetailed(input).clippedSamples,2);
 });
 test('TPDF dither is bounded, zero-mean and absent unless requested',()=>{
- const b=buffer([new Float32Array(10000)]),dry=new DataView(encodeWav(b)),wet=new DataView(encodeWav(b,{dither:true}));let sum=0,count=0;
- for(let i=44;i<wet.byteLength;i+=2){assert.equal(dry.getInt16(i,true),0);const x=wet.getInt16(i,true);assert.ok(Math.abs(x)<=1);sum+=x;if(x)count++;}
- assert.ok(count>1000&&Math.abs(sum/10000)<.03);
+ const b=buffer([new Float32Array(10000)]);
+ const dry=new Uint8Array(encodeWav(b),44),wet=new DataView(encodeWav(b,{dither:true}),44);
+ assert.equal(dry.length,b.length*2);
+ assert.equal(wet.byteLength,dry.length);
+ assert.ok(dry.every(byte=>byte===0),'silence changed without dither');
+ let sum=0,count=0,peak=0;
+ for(let i=0;i<wet.byteLength;i+=2){
+  const x=wet.getInt16(i,true);
+  peak=Math.max(peak,Math.abs(x));sum+=x;if(x)count++;
+ }
+ assert.ok(peak<=1,'dither exceeds one LSB');
+ assert.ok(count>1000);
+ assert.ok(Math.abs(sum/b.length)<.03);
 });
 test('malformed formats and nonfinite PCM fail instead of generating corrupt files',()=>{
  assert.throws(()=>encodeWav(buffer([[NaN]])),/PCM/);assert.throws(()=>encodeWav(buffer([[0]]),{format:'mp3'}),RangeError);
