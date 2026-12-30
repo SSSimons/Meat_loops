@@ -66,8 +66,9 @@ test('scene and individual pattern previews rebase time without other scenes',()
   assert.equal(options.length,3);
   const scene=previewSection(p,options[1]);
   assert.equal(scene.clips[0].start,0);
-  assert.equal(previewModel(scene).tracks.length,1);
-  assert.equal(previewModel(scene).seconds,1);
+  const model=previewModel(scene);
+  assert.equal(model.tracks.length,1);
+  assert.equal(model.seconds,1);
   const notes=previewSection(p,options[2]);
   assert.equal(notes.clips.length,0);
   assert.equal(previewModel(notes).seconds,2);

@@ -69,7 +69,8 @@ def test_pages(tmp_path):
 
 def test_local():
     with server.LocalHTTPServer(('127.0.0.1',0),server.Handler) as http:
-        thread=threading.Thread(target=http.serve_forever,daemon=True)
+        # Bound shutdown latency without shortening the HTTP request timeout.
+        thread=threading.Thread(target=http.serve_forever,kwargs={'poll_interval':0.01},daemon=True)
         thread.start()
         try:
             url='http://127.0.0.1:'+str(http.server_port)
@@ -85,3 +86,4 @@ def test_local():
         finally:
             http.shutdown()
             thread.join(3)
+            assert not thread.is_alive()

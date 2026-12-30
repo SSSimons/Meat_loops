@@ -36,7 +36,9 @@ test('ZIP32 refuses overflow before reading a large WAV',async()=>{
   const archive=streamWavArchive({});
   await assert.rejects(archive.append('file',{size:0xffffffff}),/4 GiB/);
 });
-test('an audio-only package refuses an unresolved or external sample before fetching it',async()=>{
+test('an audio-only package refuses an unresolved or external sample before fetching it',async t=>{
+  // The exporter also wraps failed requests in a ZIP error.
+  const fetch=t.mock.method(globalThis,'fetch',async()=>{throw new Error('unexpected network request');});
   const project=example();
   project.clips=[{kind:'audio',ref:2,start:0,length:24,track:0}];
   project.patterns[0].notes=[];
@@ -44,6 +46,7 @@ test('an audio-only package refuses an unresolved or external sample before fetc
   await assert.rejects(exportFlpZip(project),/ZIP/);
   c.sample={url:'https://example.invalid/x.wav'};
   await assert.rejects(exportFlpZip(project),/ZIP/);
+  assert.equal(fetch.mock.callCount(),0);
 });
 
 import {planRelink,recoverProjectSamples} from '../web/sample-recovery.js';

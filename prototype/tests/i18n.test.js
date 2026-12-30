@@ -13,19 +13,23 @@ test('browser locale fallback for static hosts',()=>{
 
 test('each catalog has complete, nonempty labels and the same placeholders',async()=>{
  assert.equal(Object.keys(languages).length,14);
+ const keys=Object.keys(en).sort();
+ const slots=keys.map(key=>key.split('{}').length);
  for(const code of Object.keys(languages)){
   const strings=(await import('../web/lang-'+code.toLowerCase()+'.js')).default;
-  assert.deepEqual(Object.keys(strings).sort(),Object.keys(en).sort());
-  for(const [key,value] of Object.entries(strings)){
+  assert.deepEqual(Object.keys(strings).sort(),keys,code);
+  for(const [i,key] of keys.entries()){
+   const value=strings[key];
    assert.ok(value.trim(),code+' '+key);
-   assert.equal(value.split('{}').length,key.split('{}').length,code+' '+key);
+   assert.equal(value.split('{}').length,slots[i],code+' '+key);
    if(code!=='ru')assert.doesNotMatch(value,/[А-Яа-яЁё]/,code+' '+key);
   }
   setCatalog(strings);
   assert.equal(t('  Открыть '),'  '+strings['Открыть']+' ');
-  assert.ok(t('7 каналов').includes('7'));
-  assert.ok(t('12 нот · активный канал · 8 beats').includes('8'));
-  assert.ok(t('Color 13').includes('13'));
+  assert.equal(t('7 каналов'),strings['{} каналов'].replace('{}','7'),code);
+  assert.equal(t('12 нот · активный канал · 8 beats'),
+    strings['{} нот · активный канал · {} beats'].replace('{}','12').replace('{}','8'),code);
+  assert.equal(t('Color 13'),strings['Color {}'].replace('{}','13'),code);
   assert.equal(t('Инструмент · Сохранить'),strings['Инструмент']+' · Сохранить');
   assert.equal(t('Новая песня.wav'),'Новая песня.wav');
  }
